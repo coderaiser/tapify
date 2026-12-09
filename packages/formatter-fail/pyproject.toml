@@ -5,6 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "formatter-fail"
 version = "0.1.0"
+license = "MIT"
 dependencies = ["tapify"]
 
 [tool.uv.sources]
