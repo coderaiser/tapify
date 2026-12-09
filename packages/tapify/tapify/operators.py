@@ -8,7 +8,12 @@ def _deep_is(result, expected) -> bool:
     """Structural equality: same types recursively, same values."""
     if type(result) is not type(expected):
         return False
-    return not DeepDiff(result, expected, ignore_nan_inequality=True)
+    return not DeepDiff(
+        result,
+        expected,
+        ignore_nan_inequality=True,
+        zip_ordered_iterables=True,
+    )
 
 
 def ok(result, message="should be truthy") -> dict:

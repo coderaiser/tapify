@@ -39,6 +39,48 @@ def _(t):
     t.end()
 
 
+@test("operators: equal: lists with same content but different identity pass")
+def _(t):
+    a = [1, 2, {"x": 3}]
+    b = [1, 2, {"x": 3}]
+    t.equal(
+        (a is b, equal(a, b)["is"]),
+        (False, True),
+    )
+    t.end()
+
+
+@test("operators: equal: dicts with same content but different identity pass")
+def _(t):
+    a = {"k": [1, 2]}
+    b = {"k": [1, 2]}
+    t.equal(
+        (a is b, equal(a, b)["is"]),
+        (False, True),
+    )
+    t.end()
+
+
+@test("operators: equal: nested type mismatch inside list is not caught (shallow)")
+def _(t):
+    # equal() only checks the top-level type; nested bool/int mix still
+    # compares as equal — this is the documented, shallow contract.
+    t.ok(equal([1, True], [1, 1])["is"])
+    t.end()
+
+
+@test("operators: deep_equal: nested type mismatch inside a list is caught")
+def _(t):
+    t.not_ok(deep_equal([1, True], [1, 1])["is"])
+    t.end()
+
+
+@test("operators: deep_equal: nested type mismatch inside a dict value is caught")
+def _(t):
+    t.not_ok(deep_equal({"a": [1, True]}, {"a": [1, 1]})["is"])
+    t.end()
+
+
 @test("operators: deep_equal: equal dicts pass")
 def _(t):
     t.ok(deep_equal({"a": 1}, {"a": 1})["is"])
