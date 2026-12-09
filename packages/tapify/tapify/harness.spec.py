@@ -55,6 +55,42 @@ def _(t):
     t.end()
 
 
+class _Cp1252Stream:
+    """Mimics a Windows console stream (e.g. colorama/cp1252) that raises
+    UnicodeEncodeError on characters outside its codepage, such as emoji."""
+
+    encoding = "cp1252"
+
+    def __init__(self):
+        self.written = []
+
+    def write(self, text):
+        # Mirror what a real cp1252 stream does: raise on unencodable chars.
+        text.encode(self.encoding)
+        self.written.append(text)
+
+    def flush(self):
+        pass
+
+
+@test("harness: falls back instead of crashing on unencodable output")
+def _(t):
+    class _Emoji:
+        @staticmethod
+        def success(**_):
+            return "\U0001f44c passed\n"
+
+    stream = _Cp1252Stream()
+    h = Harness(_Emoji(), stream)
+    raised = False
+    try:
+        h.write("success", {})
+    except UnicodeEncodeError:
+        raised = True
+    t.equal((raised, len(stream.written)), (False, 1))
+    t.end()
+
+
 @test("harness: pipe changes stream")
 def _(t):
     buf1 = io.StringIO()

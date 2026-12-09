@@ -39,11 +39,21 @@ class Harness:
             return
         result = self._hooks[hook_name](**data)
         if result and self._stream:
-            self._stream.write(result)
+            self._write_safe(result)
             if hasattr(self._stream, "flush"):
                 self._stream.flush()
         if event == "end":
             self._ended = True
+
+    def _write_safe(self, result):
+        """Write, tolerating consoles (e.g. Windows cp1252) that cannot
+        encode some characters (emoji, etc.) — replace instead of crashing."""
+        try:
+            self._stream.write(result)
+        except UnicodeEncodeError:
+            encoding = getattr(self._stream, "encoding", None) or "utf-8"
+            safe = result.encode(encoding, errors="replace").decode(encoding)
+            self._stream.write(safe)
 
     def pipe(self, stream):
         self._stream = stream
