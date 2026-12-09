@@ -204,6 +204,7 @@ def _(t):
         "inc_passed": lambda: None,
         "inc_failed": lambda: None,
         "is_ended": [False],
+        "closed": [False],
         "assertions_count": lambda: 0,
         "inc_assertions_count": lambda: None,
     }

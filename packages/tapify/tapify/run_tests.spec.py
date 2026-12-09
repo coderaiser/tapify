@@ -1,4 +1,5 @@
 import asyncio
+import threading
 
 from tapify import test
 from tapify.run_tests import run_tests
@@ -272,4 +273,82 @@ def _(t):
     set_validations({"check_duplicates": False})
     t.equal(result["failed"], 1)
     reset_validations()
+    t.end()
+
+
+def _def(message, fn, timeout=3000):
+    return {
+        "message": message,
+        "fn": fn,
+        "skip": False,
+        "only": False,
+        "extensions": {},
+        "timeout": timeout,
+        "validations": {
+            "check_duplicates": False,
+            "check_scopes": False,
+            "check_assertions_count": False,
+        },
+    }
+
+
+@test("run_tests: operators of a timed out test do nothing")
+def _(t):
+    release = threading.Event()
+    finished = threading.Event()
+
+    def late(t2):
+        release.wait(5)
+        t2.ok(False)
+        finished.set()
+
+    _, events = _collect([_def("scope: late", late, timeout=50)])
+    before = len(events)
+    release.set()
+    finished.wait(5)
+    t.equal(len(events), before)
+    t.end()
+
+
+@test("run_tests: timed out async test is cancelled before the result")
+def _(t):
+    log = []
+
+    async def slow(t2):
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            log.append("cancelled")
+            raise
+
+    class Fmt:
+        def emit(self, event, data=None, **kw):
+            log.append(event)
+
+    asyncio.run(run_tests([_def("scope: slow", slow, timeout=50)], formatter=Fmt()))
+    t.equal(log.index("cancelled") < log.index("test:end"), True)
+    t.end()
+
+
+class _Silent:
+    def emit(self, event, data=None, **kw):
+        pass
+
+
+@test("run_tests: late result of a timed out sync test does not break the loop")
+def _(t):
+    release = threading.Event()
+    errors = []
+
+    def late(t2):
+        release.wait(5)
+
+    async def main():
+        asyncio.get_running_loop().set_exception_handler(lambda _loop, ctx: errors.append(ctx))
+        await run_tests([_def("scope: late", late, timeout=50)], formatter=_Silent())
+        release.set()
+        await asyncio.sleep(0.1)
+
+    asyncio.run(main())
+    t.equal(errors, [])
     t.end()

@@ -158,6 +158,7 @@ def _state():
             "inc_passed": lambda: passed.__setitem__(0, passed[0] + 1),
             "inc_failed": lambda: failed.__setitem__(0, failed[0] + 1),
             "is_ended": is_ended,
+            "closed": [False],
             "assertions_count": lambda: assertions[0],
             "inc_assertions_count": lambda: assertions.__setitem__(0, assertions[0] + 1),
         },

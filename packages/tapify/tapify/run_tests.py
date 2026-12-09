@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import inspect
 import os
 import threading
@@ -82,44 +83,30 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
 
     t = init_operators(runner_state, extensions=test_def.get("extensions", {}))
 
-    loop = asyncio.get_running_loop()
-    done = loop.create_future()
-    error = {}
-
-    def _target():
-        try:
-            if inspect.iscoroutinefunction(fn):
-
-                async def _run_async():
-                    await fn(t)
-
-                asyncio.run_coroutine_threadsafe(_run_async(), loop).result()
-            else:
-                fn(t)
-        except Exception as e:
-            error["value"] = e
-        loop.call_soon_threadsafe(done.set_result, None)
-
-    thread = threading.Thread(target=_target, daemon=True)
-    thread.start()
-
     timed_out = False
+    error = None
+
     try:
-        await asyncio.wait_for(done, timeout=timeout_s)
+        if inspect.iscoroutinefunction(fn):
+            await asyncio.wait_for(fn(t), timeout=timeout_s)
+        else:
+            await asyncio.wait_for(_start_sync(fn, t), timeout=timeout_s)
     except TimeoutError:
         timed_out = True
+    except Exception as e:
+        error = e
 
     if timed_out:
         t.fail(Exception(f"Timed out after {timeout_ms}ms"))
         t.end()
         closed[0] = True
-    elif "value" in error:
-        t.fail(error["value"])
+    elif error is not None:
+        t.fail(error)
         t.end()
 
     is_ended[0] = False  # reset — validator runs after
 
-    if not timed_out and "value" not in error:
+    if not timed_out and error is None:
         result = validate(message, assertions_count=assertions_count[0])
         if result:
             msg, at = result
@@ -135,3 +122,29 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
             "failed": failed[0],
         },
     )
+
+
+def _start_sync(fn, t) -> asyncio.Future:
+    # A sync test runs in a daemon thread. Python cannot stop a thread, and a
+    # daemon thread does not keep the process alive after a timeout.
+    loop = asyncio.get_running_loop()
+    done = loop.create_future()
+
+    def _settle(setter, value):
+        if not done.done():
+            setter(value)
+
+    def _notify(setter, value):
+        with contextlib.suppress(RuntimeError):  # the loop is already closed
+            loop.call_soon_threadsafe(_settle, setter, value)
+
+    def _target():
+        try:
+            fn(t)
+        except BaseException as e:
+            _notify(done.set_exception, e)
+        else:
+            _notify(done.set_result, None)
+
+    threading.Thread(target=_target, daemon=True).start()
+    return done

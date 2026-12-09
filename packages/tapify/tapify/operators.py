@@ -195,7 +195,7 @@ class _Operators:
 
 def _make_operator(name, pure_fn, runner_state, external=False):
     def wrapper(*args, **kwargs):
-        if runner_state.get("closed", [False])[0]:
+        if runner_state["closed"][0]:
             return
         is_ended = runner_state["is_ended"]
 
