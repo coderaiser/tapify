@@ -66,13 +66,14 @@ Exit codes follow supertape exactly:
 
 ## Development
 
-Lint and format with ruff, run the self-hosting suite, check coverage:
+Lint and format with ruff, run the self-hosting suite, check coverage and types:
 
 ```sh
 uv run ruff check . && uv run ruff format --check .
 uv run python -m tapify 'packages/**/*.spec.py' -f tap --no-worker
 uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
 uv run coverage report --fail-under=100
+uv run ty check --exit-zero-on-warning
 ```
 The test runner is the project itself: the spec files above are executed by
 `tapify`.
