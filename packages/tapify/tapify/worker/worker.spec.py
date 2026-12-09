@@ -1,6 +1,7 @@
 import io
 import os
 import re
+from unittest import mock
 
 from tapify import test
 from tapify.worker import _exit_code, run_with_worker, run_without_worker
@@ -99,4 +100,20 @@ def _(t):
 @test("worker: _exit_code ok otherwise")
 def _(t):
     t.equal(_exit_code({"failed": 0, "skipped": 0}, None), 0)
+    t.end()
+
+
+@test("worker: run_with_worker raises the crash")
+def _(t):
+    boom = RuntimeError("worker boom")
+
+    def failing(t2):
+        raise boom
+
+    with mock.patch("tapify.worker.run_tests", side_effect=boom):
+        try:
+            run_with_worker([_named(failing, "scope: boom")], format_name="tap")
+            t.ok(False, "expected run_with_worker to raise")
+        except RuntimeError as e:
+            t.equal(e, boom)
     t.end()

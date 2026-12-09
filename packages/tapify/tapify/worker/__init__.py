@@ -21,8 +21,10 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     stream = stream or sys.stdout
     q: queue.Queue = queue.Queue()
     result_box = [None]
+    worker_error: BaseException | None = None
 
     def _worker():
+        nonlocal worker_error
         try:
 
             async def _run():
@@ -31,6 +33,8 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
                 )
 
             asyncio.run(_run())
+        except BaseException as e:
+            worker_error = e
         finally:
             q.put(("__done__", {}))
 
@@ -69,6 +73,8 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
         restore()
 
     thread.join()
+    if worker_error is not None:
+        raise worker_error
     return _exit_code(result_box[0] or {}, is_stop)
 
 
