@@ -37,3 +37,6 @@ jobs:
         run: |
           uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
           uv run coverage report --fail-under=100
+
+      - name: Type check
+        run: uv run ty check --exit-zero-on-warning
