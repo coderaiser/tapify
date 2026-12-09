@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import os
 
 
@@ -80,7 +81,7 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
 
     is_return = [False]
     try:
-        coro = fn(t) if asyncio.iscoroutinefunction(fn) else asyncio.to_thread(fn, t)
+        coro = fn(t) if inspect.iscoroutinefunction(fn) else asyncio.to_thread(fn, t)
         await asyncio.wait_for(coro, timeout=timeout_s)
     except TimeoutError:
         t.fail(Exception(f"Timed out after {timeout_ms}ms"))
