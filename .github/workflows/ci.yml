@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Specs without worker
+        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap --no-worker
+
+      - name: Specs with worker
+        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap
+
+      - name: Coverage
+        run: |
+          uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
+          uv run coverage report --fail-under=100
