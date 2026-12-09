@@ -207,6 +207,17 @@ def _(t):
     t.end()
 
 
+@test("operators: closed state short-circuits operator calls")
+def _(t):
+    state, events = _state()
+    state["closed"] = [True]
+    ops = init_operators(state)
+    ops.ok(True)
+    ops.end()
+    t.equal(events, [])
+    t.end()
+
+
 @test("operators: comment emits stripped comment lines")
 def _(t):
     state, events = _state()
