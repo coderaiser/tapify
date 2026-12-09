@@ -156,7 +156,7 @@ def _(t):
     import time
 
     def fn(t2):
-        time.sleep(0.3)
+        time.sleep(0.05)
         t2.ok(True)
         t2.end()
 
@@ -167,7 +167,7 @@ def _(t):
             "skip": False,
             "only": False,
             "extensions": {},
-            "timeout": 50,
+            "timeout": 10,
         }
     ]
     result, _ = _collect(tests)

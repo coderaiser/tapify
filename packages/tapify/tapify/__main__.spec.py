@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from tapify import test
 
@@ -197,4 +198,36 @@ def _(t):
     sys.stdout = orig_stdout
     sys.argv = orig_argv
     t.ok(bool(re.match(r"^v\d+\.\d+", out)) and code == 0)
+    t.end()
+
+
+@test("cli: sync timeout does not block process exit")
+def _(t):
+    body = (
+        "from tapify import test\n"
+        "\n"
+        "@test('scope: slow sync')\n"
+        "def _(t):\n"
+        "    import time\n"
+        "    time.sleep(3)\n"
+        "    t.ok(True)\n"
+        "    t.end()\n"
+    )
+    d = tempfile.mkdtemp()
+    spec = pathlib.Path(d, "slow.spec.py")
+    spec.write_text(body)
+    env = {**os.environ, "TAPIFY_TIMEOUT": "100"}
+    start = time.monotonic()
+    try:
+        subprocess.run(
+            [_PY, "-m", "tapify", "slow.spec.py", "-f", "tap", "--no-worker"],
+            env=env,
+            capture_output=True,
+            cwd=d,
+            timeout=30,
+        )
+    finally:
+        shutil.rmtree(d)
+    elapsed = time.monotonic() - start
+    t.ok(elapsed < 2, f"process took {elapsed:.2f}s")
     t.end()

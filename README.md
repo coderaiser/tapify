@@ -58,6 +58,10 @@ Exit codes follow supertape exactly:
 | `TAPIFY_PROGRESS_BAR` | unset | force bar on (`1`) / off (`0`) |
 | `CI` | unset | truthy → tap format, bar disabled |
 
+A sync test that runs past its timeout keeps its thread alive until the
+process exits. Python cannot stop a thread, so the timeout stops reporting
+the result but does not kill the thread.
+
 ## Operators
 
 `t.ok`, `t.not_ok`, `t.equal`, `t.not_equal`, `t.deep_equal`,

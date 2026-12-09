@@ -1,6 +1,7 @@
 import asyncio
 import inspect
 import os
+import threading
 
 
 async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
@@ -65,6 +66,7 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
 
     assertions_count = [0]
     is_ended = [False]
+    closed = [False]
 
     runner_state = {
         "formatter": formatter,
@@ -73,28 +75,51 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
         "inc_passed": lambda: passed.__setitem__(0, passed[0] + 1),
         "inc_failed": lambda: failed.__setitem__(0, failed[0] + 1),
         "is_ended": is_ended,
+        "closed": closed,
         "assertions_count": lambda: assertions_count[0],
         "inc_assertions_count": lambda: assertions_count.__setitem__(0, assertions_count[0] + 1),
     }
 
     t = init_operators(runner_state, extensions=test_def.get("extensions", {}))
 
-    is_return = [False]
+    loop = asyncio.get_running_loop()
+    done = loop.create_future()
+    error = {}
+
+    def _target():
+        try:
+            if inspect.iscoroutinefunction(fn):
+
+                async def _run_async():
+                    await fn(t)
+
+                asyncio.run_coroutine_threadsafe(_run_async(), loop).result()
+            else:
+                fn(t)
+        except Exception as e:
+            error["value"] = e
+        loop.call_soon_threadsafe(done.set_result, None)
+
+    thread = threading.Thread(target=_target, daemon=True)
+    thread.start()
+
+    timed_out = False
     try:
-        coro = fn(t) if inspect.iscoroutinefunction(fn) else asyncio.to_thread(fn, t)
-        await asyncio.wait_for(coro, timeout=timeout_s)
+        await asyncio.wait_for(done, timeout=timeout_s)
     except TimeoutError:
+        timed_out = True
+
+    if timed_out:
         t.fail(Exception(f"Timed out after {timeout_ms}ms"))
         t.end()
-        is_return[0] = True
-    except Exception as e:
-        t.fail(e)
+        closed[0] = True
+    elif "value" in error:
+        t.fail(error["value"])
         t.end()
-        is_return[0] = True
 
     is_ended[0] = False  # reset — validator runs after
 
-    if not is_return[0]:
+    if not timed_out and "value" not in error:
         result = validate(message, assertions_count=assertions_count[0])
         if result:
             msg, at = result
