@@ -33,6 +33,35 @@ exclude_lines = [
     "if os.name == .nt.:",
 ]
 
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = ["packages"]
+
+[[tool.ty.overrides]]
+include = [
+    "packages/tapify/tapify/supertape.py",
+    "packages/tapify/tapify/run_tests.py",
+    "packages/tapify/tapify/__main__.py",
+    "packages/tapify/tapify/maybe_once.py",
+    "packages/tapify/tapify/worker/create_console_log.py",
+    "packages/tapify/tapify/operators.spec.py",
+    "packages/tapify/tapify/extras.spec.py",
+    "packages/tapify/tapify/supertape.spec.py",
+    "packages/tapify/tapify/formatter/__init__.spec.py",
+    "packages/tapify/tapify/diff.spec.py",
+    "packages/formatter-progress-bar/formatter_progress_bar/__init__.py",
+    "packages/formatter-progress-bar/formatter_progress_bar/__init__.spec.py",
+]
+
+[tool.ty.overrides.rules]
+missing-attribute = "warn"
+not-callable = "warn"
+invalid-assignment = "warn"
+invalid-argument-type = "warn"
+missing-union-attribute = "warn"
+
 [tool.uv]
 package = false
 
