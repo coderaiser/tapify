@@ -195,3 +195,16 @@ def _(t):
     )
     t.equal(result, (False, False, False, False, False, True))
     t.end()
+
+
+@test("validator: _is_user handles windows path separators")
+def _(t):
+    from tapify.validator import _is_user
+
+    result = (
+        _is_user(r"D:\a\tapify\tapify\packages\tapify\tapify\run_tests.py"),
+        _is_user(r"C:\Python312\Lib\asyncio\base_events.py"),
+        _is_user(r"D:\a\tapify\tapify\packages\tapify\tapify\validator.spec.py"),
+    )
+    t.equal(result, (False, False, True))
+    t.end()

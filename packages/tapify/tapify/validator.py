@@ -26,6 +26,7 @@ def reset_validations():
 
 
 def _is_user(filename: str) -> bool:
+    filename = filename.replace("\\", "/")
     if filename.startswith("<"):
         return False
     if "site-packages" in filename:
@@ -76,6 +77,7 @@ _INTERNAL_DIRS = (
 
 
 def _is_internal(filename: str) -> bool:
+    filename = filename.replace("\\", "/")
     return any(part in filename for part in _INTERNAL_DIRS)
 
 
