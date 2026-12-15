@@ -139,6 +139,9 @@ Options:
   -d, --check-duplicates           check duplicate test names (default: on)
   -s, --check-scopes               enforce 'scope: subject' format (default: on)
   -a, --check-assertions-count     enforce one assertion per test (default: on)
+      --no-check-duplicates        turn the duplicate names check off
+      --no-check-scopes            turn the scope format check off
+      --no-check-assertions-count  turn the assertions count check off
       --no-worker                  disable worker thread
       --dry-run                    import files, do not run
 """)

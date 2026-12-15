@@ -51,6 +51,53 @@ def _(t):
     t.end()
 
 
+@test("parse_args: the checks are on without flags")
+def _(t):
+    args = parse_args([])
+    t.deep_equal(
+        (args.check_duplicates, args.check_scopes, args.check_assertions_count),
+        (True, True, True),
+    )
+    t.end()
+
+
+@test("parse_args: --no-check-duplicates turns the check off")
+def _(t):
+    t.not_ok(parse_args(["--no-check-duplicates"]).check_duplicates)
+    t.end()
+
+
+@test("parse_args: --no-check-scopes turns the check off")
+def _(t):
+    t.not_ok(parse_args(["--no-check-scopes"]).check_scopes)
+    t.end()
+
+
+@test("parse_args: --no-check-assertions-count turns the check off")
+def _(t):
+    t.not_ok(parse_args(["--no-check-assertions-count"]).check_assertions_count)
+    t.end()
+
+
+@test("parse_args: --no-check-scopes does not turn off the other checks")
+def _(t):
+    args = parse_args(["--no-check-scopes"])
+    t.deep_equal((args.check_duplicates, args.check_assertions_count), (True, True))
+    t.end()
+
+
+@test("parse_args: the last flag wins")
+def _(t):
+    t.ok(parse_args(["--no-check-scopes", "-s"]).check_scopes)
+    t.end()
+
+
+@test("parse_args: --worker after --no-worker turns the worker on")
+def _(t):
+    t.ok(parse_args(["--no-worker", "--worker"]).worker)
+    t.end()
+
+
 @test("parse_args: require collects modules")
 def _(t):
     args = parse_args(["-r", "json", "-r", "os"])
