@@ -1,6 +1,5 @@
 from tapify import test
 from tapify.emitter import _default_loop, create_emitter
-from tapify.maybe_once import disable_once, enable_once
 
 
 @test("emitter: on/emit dispatch to listeners")
@@ -80,7 +79,7 @@ def _(t):
 
 @test("emitter: default loop fires run when stable")
 def _(t):
-    disable_once()
+    _default_loop.disable_once()
 
     def loop_fn(*, emit, tests):
         pass
@@ -88,13 +87,13 @@ def _(t):
     em = create_emitter(loop_fn=loop_fn)
     ran = []
     em.on("run", lambda: ran.append(1))
-    enable_once()
+    _default_loop.enable_once()
     # call the default loop directly through the emitter wiring
     from tapify.emitter import _start_run  # noqa: F401
 
-    disable_once()
+    _default_loop.disable_once()
     _default_loop(emit=em.emit, tests=[])
-    enable_once()
+    _default_loop.enable_once()
     t.equal(ran, [1])
     t.end()
 

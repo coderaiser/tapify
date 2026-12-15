@@ -12,7 +12,6 @@ import time
 from tapify import supertape, test
 from tapify.emitter import _default_loop
 from tapify.formatter.harness import Harness
-from tapify.maybe_once import disable_once, enable_once
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
 from tapify.operators import end as op_end
 from tapify.test_case import TestCase
@@ -313,10 +312,10 @@ def _(t):
 
     em = EM()
     holder = [object()]
-    disable_once()
+    _default_loop.disable_once()
     _default_loop(emit=em.emit, tests=holder)
     time.sleep(0.4)
-    enable_once()
+    _default_loop.enable_once()
     if saved is None:
         os.environ.pop("TAPIFY_LOAD_LOOP_TIMEOUT", None)
     else:
