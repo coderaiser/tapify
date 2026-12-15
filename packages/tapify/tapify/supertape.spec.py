@@ -304,3 +304,72 @@ def _(t):
 def _(t):
     t.deep_equal(set(_default_options()) - set(Options.__annotations__), set())
     t.end()
+
+
+def _noop(t):
+    t.end()
+
+
+@test("supertape: test raises TypeError on an unknown option")
+def _(t):
+    try:
+        supertape.test("scope: typo", _noop, check_assertion_count=False, state=SupertapeState())
+        raised = False
+    except TypeError:
+        raised = True
+    t.ok(raised)
+    t.end()
+
+
+@test("supertape: local test raises TypeError on an unknown option")
+def _(t):
+    local_test, _stream, _run = create_test()
+    try:
+        local_test("scope: typo", _noop, check_assertion_count=False)
+        raised = False
+    except TypeError:
+        raised = True
+    t.ok(raised)
+    t.end()
+
+
+@test("supertape: check options set the validations of the test case")
+def _(t):
+    state = SupertapeState()
+    supertape.test(
+        "scope: flags",
+        _noop,
+        check_duplicates=False,
+        check_scopes=False,
+        check_assertions_count=False,
+        state=state,
+    )
+    expected = {"check_duplicates": False, "check_scopes": False, "check_assertions_count": False}
+    t.equal(state.tests[0].validations, expected)
+    t.end()
+
+
+@test("supertape: local test accepts the same check options")
+def _(t):
+    cases: list = []
+    local_test = supertape._create_local_test(cases)
+    local_test("scope: flags", _noop, check_scopes=False)
+    t.equal(cases[0].validations["check_scopes"], False)
+    t.end()
+
+
+@test("supertape: local test validations option wins over the check options")
+def _(t):
+    cases: list = []
+    local_test = supertape._create_local_test(cases)
+    local_test("scope: all", _noop, validations={"check_scopes": False}, check_duplicates=False)
+    t.equal(cases[0].validations, {"check_scopes": False})
+    t.end()
+
+
+@test("supertape: test keeps an explicit timeout")
+def _(t):
+    state = SupertapeState()
+    supertape.test("scope: slow", _noop, timeout=10, state=state)
+    t.equal(state.tests[0].timeout, 10)
+    t.end()
