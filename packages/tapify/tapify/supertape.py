@@ -47,7 +47,38 @@ def reset(*, state: SupertapeState = _default_state) -> None:
     state.reset()
 
 
-def test(message: str, fn=None, *, state: SupertapeState = _default_state, **options):
+class TestFn:
+    """Register test cases. Call `.only`, `.skip` or `.extend` for the matching behavior.
+
+    `register(message, fn, **options)` receives the final, merged options and does the
+    actual registration. `extensions` holds the operator extensions this test function
+    was built with, merged in order by every `.extend()` call that produced it.
+    """
+
+    def __init__(self, register, extensions: dict | None = None):
+        self._register = register
+        self._extensions = extensions or {}
+
+    def __call__(self, message: str, fn=None, **options):
+        if self._extensions:
+            merged = dict(self._extensions)
+            merged.update(options.pop("extensions", {}))
+            options["extensions"] = merged
+        return self._register(message, fn, **options)
+
+    def only(self, message: str, fn=None, **options):
+        return self(message, fn, only=True, **options)
+
+    def skip(self, message: str, fn=None, **options):
+        return self(message, fn, skip=True, **options)
+
+    def extend(self, extensions: dict) -> "TestFn":
+        merged = dict(self._extensions)
+        merged.update(extensions)
+        return TestFn(self._register, merged)
+
+
+def _register(message: str, fn=None, *, state: SupertapeState = _default_state, **options):
     def _reg(fn):
         state.tests.append(
             TestCase(
@@ -72,8 +103,29 @@ def test(message: str, fn=None, *, state: SupertapeState = _default_state, **opt
     return _reg
 
 
-test.only = lambda msg, fn=None, **o: test(msg, fn, only=True, **o)
-test.skip = lambda msg, fn=None, **o: test(msg, fn, skip=True, **o)
+test = TestFn(_register)
+
+
+class _StubProxy:
+    """Callable returned by `stub()`'s decorator. Carries `__tapify_stub__`."""
+
+    def __init__(self, fn, overrides: dict):
+        self._fn = fn
+        self.__tapify_stub__ = overrides
+        wraps(fn)(self)
+
+    def __call__(self, t, *args, **kwargs):
+        overrides = self.__tapify_stub__
+        fn = self._fn
+
+        class _Stub:
+            def __getattr__(self, name):
+                if name in overrides:
+                    base = getattr(t, name)
+                    return lambda *a, **kw: overrides[name](base, *a, **kw)
+                return getattr(t, name)
+
+        return fn(_Stub(), *args, **kwargs)
 
 
 def stub(overrides: dict):
@@ -91,60 +143,18 @@ def stub(overrides: dict):
     """
 
     def decorator(fn):
-        @wraps(fn)
-        def proxy(t, *args, **kwargs):
-            class _Stub:
-                def __getattr__(self, name):
-                    if name in overrides:
-                        base = getattr(t, name)
-                        return lambda *a, **kw: overrides[name](base, *a, **kw)
-                    return getattr(t, name)
-
-            return fn(_Stub(), *args, **kwargs)
-
-        proxy.__tapify_stub__ = overrides
-        return proxy
+        return _StubProxy(fn, overrides)
 
     return decorator
 
 
-def _create_extend(base_test):
-    def extend(extensions: dict):
-        def _merge(o):
-            merged = dict(extensions)
-            merged.update(o.pop("extensions", {}))
-            o["extensions"] = merged
-
-        def extended(msg, fn=None, **o):
-            _merge(o)
-            return base_test(msg, fn, **o)
-
-        def only(msg, fn=None, **o):
-            _merge(o)
-            return base_test(msg, fn, only=True, **o)
-
-        def skip(msg, fn=None, **o):
-            _merge(o)
-            return base_test(msg, fn, skip=True, **o)
-
-        extended.only = only
-        extended.skip = skip
-        extended.extend = _create_extend(extended)
-        return extended
-
-    return extend
-
-
-test.extend = _create_extend(test)
-
-
-def _create_local_test(tests: list):
+def _create_local_test(tests: list) -> TestFn:
     """Return a test function that registers the test cases in the given list.
 
     The test function does not touch the default state.
     """
 
-    def local_test(message, fn=None, **opts):
+    def register(message, fn=None, **opts):
         def _reg(fn):
             tests.append(
                 TestCase(
@@ -164,10 +174,7 @@ def _create_local_test(tests: list):
             return _reg(fn)
         return _reg
 
-    local_test.skip = lambda msg, fn=None, **o: local_test(msg, fn, skip=True, **o)
-    local_test.only = lambda msg, fn=None, **o: local_test(msg, fn, only=True, **o)
-    local_test.extend = _create_extend(local_test)
-    return local_test
+    return TestFn(register)
 
 
 def create_test(*, test_format="tap", formatter=None, stream=None):

@@ -24,3 +24,10 @@ class UnknownFormatterError(ValueError):
 
     def __init__(self, name: str):
         super().__init__(f"Unknown formatter: {name!r}")
+
+
+class NoModuleSpecError(ImportError):
+    """Raise when Python cannot build a module spec for a spec file."""
+
+    def __init__(self, path):
+        super().__init__(f"Cannot load a module spec for: {path}")

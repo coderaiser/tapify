@@ -5,7 +5,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from tapify import __version__, exit_codes, supertape, worker
+from tapify import __version__, errors, exit_codes, supertape, worker
 from tapify.cli.parse_args import parse_args
 from tapify.supertape import init
 from tapify.validator import set_validations
@@ -120,6 +120,8 @@ def _import_file(path: Path):
     """
     name = f"tapify_spec_{path.stem}"
     spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise errors.NoModuleSpecError(path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
 

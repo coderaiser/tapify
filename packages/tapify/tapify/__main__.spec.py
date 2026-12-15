@@ -165,6 +165,27 @@ def _(t):
     t.end()
 
 
+@test("cli: _import_file raises when Python cannot build a module spec")
+def _(t):
+    import importlib.util
+
+    import tapify.__main__ as m
+    from tapify.errors import NoModuleSpecError
+
+    original = importlib.util.spec_from_file_location
+    setattr(importlib.util, "spec_from_file_location", lambda *a, **kw: None)  # noqa: B010
+    try:
+        raised = False
+        try:
+            m._import_file(pathlib.Path("unused.py"))
+        except NoModuleSpecError:
+            raised = True
+    finally:
+        setattr(importlib.util, "spec_from_file_location", original)  # noqa: B010
+    t.ok(raised)
+    t.end()
+
+
 @test("cli: --help exits OK and prints usage")
 def _(t):
     import io

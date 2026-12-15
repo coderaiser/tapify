@@ -1,5 +1,6 @@
 import re
 import traceback
+from collections.abc import Callable
 
 from deepdiff import DeepDiff
 
@@ -118,7 +119,7 @@ def end() -> dict:
     return {}  # special-cased; never reaches _run()
 
 
-_OPERATORS = {
+_OPERATORS: dict[str, Callable[..., dict | None]] = {
     "ok": ok,
     "not_ok": not_ok,
     "equal": equal,
@@ -171,6 +172,13 @@ class _Operators:
         for name, factory in (extensions or {}).items():
             ext_fn = factory(_OPERATORS)
             setattr(self, name, _make_operator(name, ext_fn, runner_state, external=True))
+
+    def __getattr__(self, name: str):
+        """Satisfy the type checker: every real attribute is set in `__init__`.
+
+        Python calls `__getattr__` only when normal lookup already failed.
+        """
+        raise AttributeError(name)
 
     def _make_comment(self):
         state = self._state

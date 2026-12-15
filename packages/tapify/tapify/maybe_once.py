@@ -1,34 +1,37 @@
 import threading
+from typing import Any
 
 
-def maybe_once(fn):
-    """Wrap a function. The wrapper runs the function one time. Later calls do nothing.
+class _MaybeOnce:
+    """Call the wrapped function one time. Later calls do nothing.
 
-    Call wrapper.disable_once() to run the function at each call.
-    Call wrapper.enable_once() to restore the default.
-    Each wrapper has its own flag.
+    Call disable_once() to run the function at each call.
+    Call enable_once() to restore the default.
+    Each instance has its own flag.
     """
-    called = set()
-    called_lock = threading.Lock()
-    disabled = False
 
-    def enable_once() -> None:
-        nonlocal disabled
-        disabled = False
+    def __init__(self, fn):
+        self._fn = fn
+        self._called = False
+        self._disabled = False
+        self._lock = threading.Lock()
 
-    def disable_once() -> None:
-        nonlocal disabled
-        disabled = True
+    def enable_once(self) -> None:
+        self._disabled = False
 
-    def wrapper(*args, **kwargs):
-        if disabled:
-            return fn(*args, **kwargs)
-        with called_lock:
-            if fn in called:
+    def disable_once(self) -> None:
+        self._disabled = True
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        if self._disabled:
+            return self._fn(*args, **kwargs)
+        with self._lock:
+            if self._called:
                 return None
-            called.add(fn)
-        return fn(*args, **kwargs)
+            self._called = True
+        return self._fn(*args, **kwargs)
 
-    wrapper.enable_once = enable_once
-    wrapper.disable_once = disable_once
-    return wrapper
+
+def maybe_once(fn) -> _MaybeOnce:
+    """Wrap a function in a `_MaybeOnce` instance."""
+    return _MaybeOnce(fn)
