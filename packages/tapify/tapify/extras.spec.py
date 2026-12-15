@@ -15,12 +15,17 @@ from tapify.formatter.harness import Harness
 from tapify.maybe_once import disable_once, enable_once
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
 from tapify.operators import end as op_end
+from tapify.test_case import TestCase
 from tapify.validator import (
     create_validator,
     reset_processed,
     reset_validations,
     set_validations,
 )
+
+
+def _noop(t):
+    pass
 
 
 def _write_spec(body) -> str:
@@ -121,8 +126,12 @@ def _(t):
     )
     reset_processed()
     tests = [
-        {"message": "scope: d", "at": "a.py:1", "validations": {"check_duplicates": False}},
-        {"message": "scope: d", "at": "a.py:2", "validations": {"check_duplicates": False}},
+        TestCase(
+            message="scope: d", fn=_noop, at="a.py:1", validations={"check_duplicates": False}
+        ),
+        TestCase(
+            message="scope: d", fn=_noop, at="a.py:2", validations={"check_duplicates": False}
+        ),
     ]
     v = create_validator(tests=tests)
     t.equal(v("scope: d", assertions_count=1), [])
@@ -179,7 +188,7 @@ def _(t):
 @test("extras: extension returning nothing is ignored")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(format="tap", stream=buf)
+    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
     ext = t_fn.extend({"noop": lambda ops: lambda x: None})
 
     @ext("scope: noop")
@@ -196,7 +205,7 @@ def _(t):
 @test("extras: extended skip/only work on chains")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(format="tap", stream=buf)
+    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
     base = t_fn.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
 
     @base.skip("scope: s1")
@@ -230,11 +239,11 @@ def _(t):
         t2.pos(5)
         t2.end()
 
-    messages = {e["message"]: e for e in supertape._tests}
+    messages = {e.message: e for e in supertape._tests}
     result = (
-        bool(messages["scope: gs"]["skip"]),
-        bool(messages["scope: go"]["only"]),
-        bool(messages["scope: go"]["extensions"]),
+        bool(messages["scope: gs"].skip),
+        bool(messages["scope: go"].only),
+        bool(messages["scope: go"].extensions),
     )
     t.equal(result, (True, True, True))
     supertape.reset()
@@ -270,7 +279,7 @@ def _(t):
         t2.end()
 
     supertape.test("scope: direct", fn)
-    t.equal(supertape._tests[-1]["message"], "scope: direct")
+    t.equal(supertape._tests[-1].message, "scope: direct")
     supertape.reset()
     t.end()
 
@@ -284,7 +293,7 @@ def _(t):
         t2.end()
 
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(format="tap", stream=buf)
+    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
     t_fn("scope: positional", fn)
     run()
     t.match(buf.getvalue(), r"ok 1")
@@ -342,15 +351,15 @@ def _(t):
     buf = io.StringIO()
     code = run_with_worker(
         [
-            {
-                "message": "scope: talk",
-                "fn": talks,
-                "at": "file.py:1",
-                "skip": False,
-                "only": False,
-                "extensions": {},
-                "timeout": 3000,
-            }
+            TestCase(
+                message="scope: talk",
+                fn=talks,
+                at="file.py:1",
+                skip=False,
+                only=False,
+                extensions={},
+                timeout=3000,
+            )
         ],
         format_name="tap",
         stream=buf,
@@ -469,11 +478,12 @@ def _(t):
         {"check_assertions_count": True, "check_duplicates": False, "check_scopes": False}
     )
     tests = [
-        {
-            "message": "scope: many",
-            "at": "a.py:1",
-            "validations": {"check_assertions_count": False},
-        },
+        TestCase(
+            message="scope: many",
+            fn=_noop,
+            at="a.py:1",
+            validations={"check_assertions_count": False},
+        ),
     ]
     v = create_validator(tests=tests)
     t.equal(v("scope: many", assertions_count=5), [])
@@ -534,8 +544,8 @@ def _(t):
 
     ext = supertape.test.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
     ext("scope: gdirect", fn)
-    messages = [e["message"] for e in supertape._tests]
-    t.ok("scope: gdirect" in messages and bool(supertape._tests[-1]["extensions"]))
+    messages = [e.message for e in supertape._tests]
+    t.ok("scope: gdirect" in messages and bool(supertape._tests[-1].extensions))
     supertape.reset()
     t.end()
 
@@ -582,7 +592,7 @@ def _(t):
 @test("extras: create_test extended registers through merge")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(format="tap", stream=buf)
+    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
     base = t_fn.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
 
     def fn(t2):

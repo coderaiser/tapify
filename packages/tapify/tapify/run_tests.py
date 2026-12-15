@@ -12,12 +12,12 @@ from tapify.validator import create_validator
 async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
 
     is_stop = is_stop or (lambda: False)
-    only = [t for t in tests if t.get("only")]
+    only = [t for t in tests if t.only]
     if only:
         skipped = len(tests) - len(only)
         return await _run_list(only, skipped=skipped, formatter=formatter, is_stop=is_stop)
-    active = [t for t in tests if not t.get("skip")]
-    skipped = len([t for t in tests if t.get("skip")])
+    active = [t for t in tests if not t.skip]
+    skipped = len([t for t in tests if t.skip])
     return await _run_list(active, skipped=skipped, formatter=formatter, is_stop=is_stop)
 
 
@@ -57,9 +57,9 @@ async def _run_list(tests, *, skipped, formatter, is_stop):
 
 
 async def _run_one(test_def, *, formatter, count, total, failed, passed, validate):
-    message = test_def["message"]
-    fn = test_def["fn"]
-    timeout_ms = int(test_def.get("timeout") or os.environ.get("TAPIFY_TIMEOUT", 3000))
+    message = test_def.message
+    fn = test_def.fn
+    timeout_ms = int(test_def.timeout or os.environ.get("TAPIFY_TIMEOUT", 3000))
     timeout_s = 3_000 if is_debug() else timeout_ms / 1000
 
     formatter.emit("test", {"test": message})
@@ -80,7 +80,7 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
         "inc_assertions_count": lambda: assertions_count.__setitem__(0, assertions_count[0] + 1),
     }
 
-    t = init_operators(runner_state, extensions=test_def.get("extensions", {}))
+    t = init_operators(runner_state, extensions=test_def.extensions)
 
     timed_out = False
     error = None

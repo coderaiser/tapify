@@ -14,7 +14,7 @@ def _(t):
 
 @test("supertape: create_test isolates tests")
 def _(t):
-    t_fn, buf, run = create_test(format="tap", stream=io.StringIO())
+    t_fn, buf, run = create_test(test_format="tap", stream=io.StringIO())
     t.equal((callable(t_fn), callable(run)), (True, True))
     t.end()
 
@@ -22,7 +22,7 @@ def _(t):
 @test("supertape: create_test runs and reports")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = create_test(format="tap", stream=buf)
+    t_fn, _, run = create_test(test_format="tap", stream=buf)
 
     @t_fn("scope: passing")
     def fn(t2):
@@ -37,7 +37,7 @@ def _(t):
 @test("supertape: skip decorator marks skipped")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = create_test(format="tap", stream=buf)
+    t_fn, _, run = create_test(test_format="tap", stream=buf)
 
     @t_fn.skip("scope: skipped")
     def fn(t2):
@@ -52,7 +52,7 @@ def _(t):
 @test("supertape: only decorator filters")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = create_test(format="tap", stream=buf)
+    t_fn, _, run = create_test(test_format="tap", stream=buf)
 
     @t_fn("scope: one")
     def a(t2):
@@ -73,7 +73,7 @@ def _(t):
 @test("supertape: extend adds operators")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = create_test(format="tap", stream=buf)
+    t_fn, _, run = create_test(test_format="tap", stream=buf)
     is_even = t_fn.extend(
         {
             "even": lambda ops: lambda x: ops["ok"](x % 2 == 0),
@@ -138,10 +138,10 @@ def _(t):
 
     supertape.test.skip("scope: skipped-global")(fn)
     supertape.test.only("scope: only-global")(fn)
-    messages = [entry["message"] for entry in supertape._tests]
-    only_entry = [e for e in supertape._tests if e["message"] == "scope: only-global"][0]
+    messages = [entry.message for entry in supertape._tests]
+    only_entry = [e for e in supertape._tests if e.message == "scope: only-global"][0]
     t.equal(
-        ("scope: skipped-global" in messages, only_entry["only"]),
+        ("scope: skipped-global" in messages, only_entry.only),
         (True, True),
     )
     supertape.reset()
@@ -184,7 +184,7 @@ def _(t):
 @test("supertape: nested extend chains")
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = create_test(format="tap", stream=buf)
+    t_fn, _, run = create_test(test_format="tap", stream=buf)
     base = t_fn.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
     nested = base.extend({"small": lambda ops: lambda x: ops["ok"](x < 10)})
 

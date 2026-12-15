@@ -4,18 +4,14 @@ import re
 from unittest import mock
 
 from tapify import test
+from tapify.test_case import TestCase
 from tapify.worker import _exit_code, run_with_worker, run_without_worker
 
 
 def _mk(fn):
-    return {
-        "message": fn.__doc__ or "scope: t",
-        "fn": fn,
-        "skip": False,
-        "only": False,
-        "extensions": {},
-        "timeout": 3000,
-    }
+    return TestCase(
+        message=fn.__doc__ or "scope: t", fn=fn, skip=False, only=False, extensions={}, timeout=3000
+    )
 
 
 def _pass(t):
@@ -30,7 +26,7 @@ def _fail(t):
 
 def _named(fn, name):
     d = _mk(fn)
-    d["message"] = name
+    d.message = name
     return d
 
 

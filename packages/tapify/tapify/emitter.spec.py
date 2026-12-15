@@ -57,7 +57,7 @@ def _(t):
     em2 = create_emitter(loop_fn=loop_fn)
     em2.emit("test", "msg", fn, {"skip": True})
     em2.emit("loop")
-    t.equal(seen["tests"][0]["message"], "msg")
+    t.equal(seen["tests"][0].message, "msg")
     t.end()
 
 
@@ -74,7 +74,7 @@ def _(t):
     em2 = create_emitter(loop_fn=loop_fn)
     em2.emit("test", "msg", fn, {"skip": True})
     em2.emit("loop")
-    t.ok(seen["tests"][0]["skip"])
+    t.ok(seen["tests"][0].skip)
     t.end()
 
 
