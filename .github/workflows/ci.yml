@@ -37,6 +37,15 @@ jobs:
         run: |
           uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
           uv run coverage report --fail-under=100
+          uv run coverage lcov -o coverage.lcov
+
+      - name: Coveralls
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        continue-on-error: true
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: coverage.lcov
 
       - name: Type check
         run: uv run ty check --exit-zero-on-warning

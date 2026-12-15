@@ -1,4 +1,9 @@
-# tapify
+# tapify [![Build Status][BuildStatusIMGURL]][BuildStatusURL] [![Coverage Status][CoverageIMGURL]][CoverageURL]
+
+[BuildStatusURL]: https://github.com/coderaiser/tapify/actions/workflows/ci.yml "Build Status"
+[BuildStatusIMGURL]: https://github.com/coderaiser/tapify/actions/workflows/ci.yml/badge.svg
+[CoverageURL]: https://coveralls.io/github/coderaiser/tapify?branch=master
+[CoverageIMGURL]: https://coveralls.io/repos/coderaiser/tapify/badge.svg?branch=master&service=github
 
 TAP-compatible test runner for Python — a faithful port of
 [supertape](https://github.com/coderaiser/supertape).
