@@ -1,6 +1,7 @@
 from tapify import test
 from tapify.test_case import TestCase
 from tapify.validator import (
+    ValidatorState,
     create_validator,
     reset_processed,
     reset_validations,
@@ -101,4 +102,45 @@ def _(t):
     v = create_validator(tests=_tests("anything"))
     t.equal(v("anything", assertions_count=0), [])
     reset_validations()
+    t.end()
+
+
+@test("validator: two states do not share validations")
+def _(t):
+    first, second = ValidatorState(), ValidatorState()
+    set_validations({"check_scopes": False}, state=first)
+    t.equal((first.validations["check_scopes"], second.validations["check_scopes"]), (False, True))
+    t.end()
+
+
+@test("validator: two states do not share processed duplicates")
+def _(t):
+    first, second = ValidatorState(), ValidatorState()
+    only_duplicates = {"check_scopes": False, "check_assertions_count": False}
+    set_validations(only_duplicates, state=first)
+    set_validations(only_duplicates, state=second)
+    tests = _tests("scope: dup", "scope: dup")
+    in_first = create_validator(tests=tests, state=first)("scope: dup", assertions_count=1)
+    in_second = create_validator(tests=tests, state=second)("scope: dup", assertions_count=1)
+    t.equal((bool(in_first), bool(in_second)), (True, True))
+    t.end()
+
+
+@test("validator: reset_processed clears one state only")
+def _(t):
+    first, second = ValidatorState(), ValidatorState()
+    first.processed.add("scope: x")
+    second.processed.add("scope: x")
+    reset_processed(state=first)
+    t.equal((first.processed, second.processed), (set(), {"scope: x"}))
+    t.end()
+
+
+@test("validator: reset_validations restores one state only")
+def _(t):
+    first, second = ValidatorState(), ValidatorState()
+    set_validations({"check_scopes": False}, state=first)
+    set_validations({"check_scopes": False}, state=second)
+    reset_validations(state=first)
+    t.equal((first.validations["check_scopes"], second.validations["check_scopes"]), (True, False))
     t.end()

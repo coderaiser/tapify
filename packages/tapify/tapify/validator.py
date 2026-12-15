@@ -1,8 +1,7 @@
 import re
+from dataclasses import dataclass, field
 
 _SCOPE_RE = re.compile(r"^[\w\-/\d\s]+:.*")
-
-_processed: set[str] = set()
 
 _VALIDATIONS_DEFAULTS: dict = {
     "check_duplicates": True,
@@ -10,33 +9,40 @@ _VALIDATIONS_DEFAULTS: dict = {
     "check_assertions_count": True,
 }
 
-_validations: dict = dict(_VALIDATIONS_DEFAULTS)
+
+@dataclass(slots=True)
+class ValidatorState:
+    processed: set[str] = field(default_factory=set)
+    validations: dict = field(default_factory=lambda: dict(_VALIDATIONS_DEFAULTS))
 
 
-def set_validations(v: dict):
+_default_state = ValidatorState()
+
+
+def set_validations(v: dict, *, state: ValidatorState = _default_state):
     """Called from __main__ after parsing CLI args."""
-    _validations.update(v)
+    state.validations.update(v)
 
 
-def reset_validations():
-    """Restore default validations (used between spec tests)."""
-    _validations.clear()
-    _validations.update(_VALIDATIONS_DEFAULTS)
+def reset_validations(*, state: ValidatorState = _default_state):
+    """Restore default validations of one state (used between spec tests)."""
+    state.validations.clear()
+    state.validations.update(_VALIDATIONS_DEFAULTS)
 
 
-def create_validator(*, tests: list):
+def create_validator(*, tests: list, state: ValidatorState = _default_state):
     """Returns validate(msg, *, assertions_count) -> [message, at] | []"""
 
     def validate(msg: str, *, assertions_count: int) -> list:
-        if not any(_validations.values()):
+        if not any(state.validations.values()):
             return []
         entries = [t for t in tests if t.message == msg]
         if not entries:
             raise RuntimeError(f"☝️ Looks like message cannot be found in tests: {msg!r}")
-        for name, enabled in _validations.items():
+        for name, enabled in state.validations.items():
             if not enabled:
                 continue
-            result = _VALIDATORS[name](msg, entries, assertions_count)
+            result = _VALIDATORS[name](msg, entries, assertions_count, state)
             if result:
                 return result
         return []
@@ -44,23 +50,24 @@ def create_validator(*, tests: list):
     return validate
 
 
-def reset_processed() -> None:
-    _processed.clear()
+def reset_processed(*, state: ValidatorState = _default_state) -> None:
+    """Forget the processed messages of one state."""
+    state.processed.clear()
 
 
-def _check_duplicates(msg, entries, _assertions_count) -> list:
+def _check_duplicates(msg, entries, _assertions_count, state) -> list:
     if len(entries) < 2:
         return []
     if not _is_enabled(entries, "check_duplicates"):
         return []
     at = entries[1].at
-    if msg in _processed:
+    if msg in state.processed:
         return []
-    _processed.add(msg)
+    state.processed.add(msg)
     return [f"Duplicate {at}", at]
 
 
-def _check_scopes(msg, entries, _assertions_count) -> list:
+def _check_scopes(msg, entries, _assertions_count, _state) -> list:
     at = entries[0].at
     if not _SCOPE_RE.match(msg):
         return [
@@ -70,7 +77,7 @@ def _check_scopes(msg, entries, _assertions_count) -> list:
     return []
 
 
-def _check_assertions_count(msg, entries, assertions_count) -> list:
+def _check_assertions_count(msg, entries, assertions_count, _state) -> list:
     at = entries[0].at
     if not _is_enabled(entries, "check_assertions_count"):
         return []
