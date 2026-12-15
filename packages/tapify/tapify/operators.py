@@ -5,7 +5,7 @@ from deepdiff import DeepDiff
 
 from tapify.diff import diff as _diff
 from tapify.format import format_output
-from tapify.validator import _is_internal, filter_frames, get_at, get_stack
+from tapify.stack import filter_frames, get_at, get_stack, is_internal
 
 
 def _deep_is(result, expected) -> bool:
@@ -89,7 +89,7 @@ def pass_(message="(unnamed assert)") -> dict:
 def fail(error, at="") -> dict:
 
     frames = traceback.extract_tb(getattr(error, "__traceback__", None))
-    kept = [frame for frame in frames if not _is_internal(frame.filename)]
+    kept = [frame for frame in frames if not is_internal(frame.filename)]
     stack = "".join(traceback.format_list(filter_frames(kept))) if kept else ""
     return {"is": False, "stack": stack, "output": "", "message": error, "at": at}
 

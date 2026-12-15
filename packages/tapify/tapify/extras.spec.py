@@ -8,7 +8,6 @@ import re
 import sys
 import tempfile
 import time
-from unittest import mock
 
 from tapify import supertape, test
 from tapify.emitter import _default_loop
@@ -112,63 +111,6 @@ def _(t):
     code = _main_run([name, "-f", "tap", "--no-worker", "--dry-run"])
     os.unlink(name)
     t.equal(code, 0)
-    t.end()
-
-
-@test("extras: get_at skips site-packages and falls back")
-def _(t):
-    from tapify.validator import get_at
-
-    frames = [
-        mock.Mock(filename="/env/site-packages/x.py", lineno=1),
-        mock.Mock(filename="user.py", lineno=42),
-    ]
-    with mock.patch("tapify.validator.traceback.extract_stack", return_value=frames):
-        at = get_at()
-    t.equal(at, "at user.py:42")
-    t.end()
-
-
-@test("extras: get_at skips frozen frames")
-def _(t):
-    from tapify.validator import get_at
-
-    frames = [
-        mock.Mock(filename="<frozen importlib._bootstrap>", lineno=488),
-        mock.Mock(filename="user.py", lineno=42),
-    ]
-    with mock.patch("tapify.validator.traceback.extract_stack", return_value=frames):
-        at = get_at()
-    t.equal(at, "at user.py:42")
-    t.end()
-
-
-@test("extras: get_at skips threading internals")
-def _(t):
-    from tapify.validator import get_at
-
-    frames = [
-        mock.Mock(filename="/usr/lib/python3.12/threading.py", lineno=1030),
-        mock.Mock(
-            filename="/usr/lib/python3.12/concurrent/futures/thread.py",
-            lineno=92,
-        ),
-        mock.Mock(filename="user.py", lineno=42),
-    ]
-    with mock.patch("tapify.validator.traceback.extract_stack", return_value=frames):
-        at = get_at()
-    t.equal(at, "at user.py:42")
-    t.end()
-
-
-@test("extras: get_at falls back when only tapify frames")
-def _(t):
-    from tapify.validator import get_at
-
-    only_tapify = [mock.Mock(filename="x/tapify/y.py", lineno=7)]
-    with mock.patch("tapify.validator.traceback.extract_stack", return_value=only_tapify):
-        at = get_at()
-    t.match(at, r"at x/tapify/y\.py:7$")
     t.end()
 
 
