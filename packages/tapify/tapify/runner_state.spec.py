@@ -1,0 +1,56 @@
+from tapify import test
+from tapify.runner_state import Counts, RunnerState
+
+
+@test("runner_state: counts start at zero")
+def _(t):
+    counts = Counts()
+    t.deep_equal((counts.count, counts.failed, counts.passed), (0, 0, 0))
+    t.end()
+
+
+@test("runner_state: inc_count adds one")
+def _(t):
+    counts = Counts()
+    counts.inc_count()
+    t.equal(counts.count, 1)
+    t.end()
+
+
+@test("runner_state: inc_failed adds one")
+def _(t):
+    counts = Counts()
+    counts.inc_failed()
+    t.equal(counts.failed, 1)
+    t.end()
+
+
+@test("runner_state: inc_passed adds one")
+def _(t):
+    counts = Counts()
+    counts.inc_passed()
+    t.equal(counts.passed, 1)
+    t.end()
+
+
+@test("runner_state: a new state is open, not ended and has no assertions")
+def _(t):
+    state = RunnerState(formatter=object())
+    t.deep_equal((state.assertions_count, state.is_ended, state.closed), (0, False, False))
+    t.end()
+
+
+@test("runner_state: a new state starts with its own counts")
+def _(t):
+    first = RunnerState(formatter=object())
+    second = RunnerState(formatter=object())
+    first.counts.inc_count()
+    t.equal(second.counts.count, 0)
+    t.end()
+
+
+@test("runner_state: the state keeps the formatter")
+def _(t):
+    formatter = object()
+    t.equal(RunnerState(formatter=formatter).formatter is formatter, True)
+    t.end()

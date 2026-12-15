@@ -1,7 +1,6 @@
 import asyncio
 import threading
 
-from tapify import run_tests as run_tests_module
 from tapify import test
 from tapify.run_tests import run_tests
 from tapify.test_case import TestCase
@@ -297,21 +296,4 @@ def _(t):
 
     asyncio.run(main())
     t.equal(errors, [])
-    t.end()
-
-
-@test("run_tests: counts start at zero")
-def _(t):
-    counts = run_tests_module._Counts()
-    t.equal((counts.count, counts.failed, counts.passed), (0, 0, 0))
-    t.end()
-
-
-@test("run_tests: counts increment each counter by one")
-def _(t):
-    counts = run_tests_module._Counts()
-    counts.inc_count()
-    counts.inc_failed()
-    counts.inc_passed()
-    t.equal((counts.count, counts.failed, counts.passed), (1, 1, 1))
     t.end()
