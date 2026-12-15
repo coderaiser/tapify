@@ -24,7 +24,7 @@ class JsonLinesFailFormatter:
     """
 
     def __init__(self):
-        self._lines: list = []
+        self._lines: list[str] = []
         self._current = ""
 
     def start(self, _event: StartEvent, /) -> None:

@@ -2,9 +2,11 @@
 
 from formatter_tap import TapFormatter, format_fail
 from tapify.formatter.event import FailEvent
+from typing_extensions import override
 
 
 class ShortFormatter(TapFormatter):
+    @override
     def fail(self, event: FailEvent, /) -> str:
         return format_fail(event, with_stack=False)
 

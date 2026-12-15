@@ -21,7 +21,7 @@ class JsonLinesFormatter:
     """Keep the lines and the current test case in this instance only."""
 
     def __init__(self):
-        self._lines: list = []
+        self._lines: list[str] = []
         self._current = ""
 
     def start(self, _event: StartEvent, /) -> None:

@@ -103,8 +103,8 @@ def _(t):
     t.end()
 
 
-def _direct_readers() -> list:
-    found = []
+def _direct_readers() -> list[str]:
+    found: list[str] = []
     for path in sorted(_PACKAGES.rglob("*.py")):
         if path.name.endswith(".spec.py") or path.name == "config.py":
             continue

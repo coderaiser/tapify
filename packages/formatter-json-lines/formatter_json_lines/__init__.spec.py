@@ -8,7 +8,7 @@ from tapify.supertape import create_test
 import formatter_json_lines
 
 
-def _run_and_parse(fn_map) -> list[dict]:
+def _run_and_parse(fn_map) -> list[dict[str, object]]:
     buf = io.StringIO()
     t_fn, _, run = create_test(formatter=formatter_json_lines, stream=buf)
     for msg, fn in fn_map.items():

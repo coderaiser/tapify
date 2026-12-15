@@ -65,3 +65,6 @@ jobs:
 
       - name: Type check
         run: uv run ty check
+
+      - name: Type check (public API, strict)
+        run: uv run ty check --error all packages/tapify/tapify/__init__.pyi packages/tapify/tapify/_typed_api_example.spec.py
