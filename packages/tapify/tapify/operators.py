@@ -112,15 +112,24 @@ def fail(error, at="") -> OperatorResult:
     return {"is": False, "stack": stack, "output": "", "message": error, "at": at}
 
 
-def match(result, pattern, message="should match") -> OperatorResult:
-    if not pattern or (not isinstance(pattern, (str, re.Pattern))):
+def _compile(pattern) -> re.Pattern | OperatorResult:
+    """Return the compiled pattern, or the failed result when the pattern is not valid."""
+    if not pattern or not isinstance(pattern, (str, re.Pattern)):
         return fail(TypeError("pattern should be a str or re.Pattern"))
+    if isinstance(pattern, re.Pattern):
+        return pattern
     try:
-        rx = re.compile(pattern) if isinstance(pattern, str) else pattern
+        return re.compile(pattern)
     except re.error as e:
         return fail(e)
+
+
+def match(result, pattern, message="should match") -> OperatorResult:
+    rx = _compile(pattern)
+    if not isinstance(rx, re.Pattern):
+        return rx
     return {
-        "is": bool(rx.search(result)),
+        "is": rx.search(result) is not None,
         "result": result,
         "expected": pattern,
         "message": message,
@@ -128,8 +137,15 @@ def match(result, pattern, message="should match") -> OperatorResult:
 
 
 def not_match(result, pattern, message="should not match") -> OperatorResult:
-    state = match(result, pattern, message)
-    return {**state, "is": not state["is"]}
+    rx = _compile(pattern)
+    if not isinstance(rx, re.Pattern):
+        return rx
+    return {
+        "is": rx.search(result) is None,
+        "result": result,
+        "expected": pattern,
+        "message": message,
+    }
 
 
 def end() -> OperatorResult:
