@@ -116,7 +116,7 @@ def _direct_readers() -> list:
     for path in sorted(_PACKAGES.rglob("*.py")):
         if path.name.endswith(".spec.py") or path.name == "config.py":
             continue
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         if "os.environ" in text or "os.getenv" in text:
             found.append(path.relative_to(_PACKAGES).as_posix())
     return found

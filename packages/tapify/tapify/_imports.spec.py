@@ -36,7 +36,7 @@ def _source_files() -> list:
 def _(t):
     result = {}
     for path in _source_files():
-        lines = _find_local_imports(ast.parse(path.read_text()))
+        lines = _find_local_imports(ast.parse(path.read_text(encoding="utf-8")))
         if lines:
             result[path.relative_to(_ROOT).as_posix()] = lines
     t.deep_equal(result, {})
