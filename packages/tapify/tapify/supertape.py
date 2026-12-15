@@ -2,14 +2,14 @@ import asyncio
 import io
 import sys
 from dataclasses import dataclass, field
-from functools import wraps
+from functools import partial, wraps
 from typing import TextIO, TypedDict
 
 from tapify import config
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
 from tapify.stack import get_at
-from tapify.test_case import TestCase, default_validations
+from tapify.test_case import TestCase, Validations
 
 
 class Options(TypedDict, total=False):
@@ -90,22 +90,39 @@ class TestFn:
         return TestFn(self._register, merged)
 
 
-def _register(message: str, fn=None, *, state: SupertapeState = _default_state, **options):
+def _register_in(  # noqa: PLR0913 - One keyword per option of a test case.
+    tests: list[TestCase],
+    message: str,
+    fn=None,
+    *,
+    skip: bool = False,
+    only: bool = False,
+    timeout: int | None = None,
+    check_duplicates: bool = True,
+    check_scopes: bool = True,
+    check_assertions_count: bool = True,
+    validations: Validations | None = None,
+    extensions: dict | None = None,
+):
+    """Register a test case in the given list. Return the decorator, or the function."""
+
     def _reg(fn):
-        state.tests.append(
+        tests.append(
             TestCase(
                 message=message,
                 fn=fn,
-                skip=options.get("skip", False),
-                only=options.get("only", False),
-                extensions=options.get("extensions", {}),
+                skip=skip,
+                only=only,
+                extensions={} if extensions is None else extensions,
                 at=get_at(),
-                validations={
-                    "check_duplicates": options.get("check_duplicates", True),
-                    "check_scopes": options.get("check_scopes", True),
-                    "check_assertions_count": options.get("check_assertions_count", True),
+                validations=validations
+                if validations is not None
+                else {
+                    "check_duplicates": check_duplicates,
+                    "check_scopes": check_scopes,
+                    "check_assertions_count": check_assertions_count,
                 },
-                timeout=options.get("timeout", config.timeout()),
+                timeout=config.timeout() if timeout is None else timeout,
             )
         )
         return fn
@@ -113,6 +130,10 @@ def _register(message: str, fn=None, *, state: SupertapeState = _default_state, 
     if fn is not None:
         return _reg(fn)
     return _reg
+
+
+def _register(message: str, fn=None, *, state: SupertapeState = _default_state, **options):
+    return _register_in(state.tests, message, fn, **options)
 
 
 test = TestFn(_register)
@@ -165,28 +186,7 @@ def _create_local_test(tests: list) -> TestFn:
 
     The test function does not touch the default state.
     """
-
-    def register(message, fn=None, **opts):
-        def _reg(fn):
-            tests.append(
-                TestCase(
-                    message=message,
-                    fn=fn,
-                    skip=opts.get("skip", False),
-                    only=opts.get("only", False),
-                    extensions=opts.get("extensions", {}),
-                    at=get_at(),
-                    validations=opts.get("validations", default_validations()),
-                    timeout=opts.get("timeout", config.timeout()),
-                )
-            )
-            return fn
-
-        if fn is not None:
-            return _reg(fn)
-        return _reg
-
-    return TestFn(register)
+    return TestFn(partial(_register_in, tests))
 
 
 def create_test(*, test_format="tap", formatter=None, stream=None):
