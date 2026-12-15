@@ -6,7 +6,7 @@ from functools import wraps
 
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
-from tapify.validator import get_at
+from tapify.stack import get_at
 
 _tests: list = []
 _inited: dict = {"format": "tap"}

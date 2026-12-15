@@ -1,6 +1,6 @@
 import re
 
-from tapify.validator import _is_internal
+from tapify.stack import is_internal
 
 _FILE_RE = re.compile(r'File "([^"]+)", line (\d+)')
 
@@ -28,7 +28,7 @@ def parse_at(stack: str) -> str:
             continue
         if "tapify" in filename or "site-packages" in filename:
             continue
-        if _is_internal(filename):
+        if is_internal(filename):
             continue
         return f"at {filename}:{lineno}"
     if len(lines) <= _REASON_USER:
