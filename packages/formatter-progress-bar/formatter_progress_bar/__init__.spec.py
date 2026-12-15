@@ -535,3 +535,19 @@ def _(t):
     visible = fpb._visible_len(_ANSI_RE.sub("", rendered))
     t.ok(visible <= columns - 1)
     t.end()
+
+
+@test("formatter_progress_bar: two formatters keep their own total")
+def _(t):
+    def _inner():
+        first = fpb.create_formatter()
+        second = fpb.create_formatter()
+        first.start(total=2)
+        second.start(total=4)
+        first.test(test="scope: a")
+        first.test_end(count=1, total=0)
+        return fpb._last_render()
+
+    rendered = _with_env({"TAPIFY_PROGRESS_BAR": "0"}, _inner)
+    t.match(rendered[-1], r"1/2 \|")
+    t.end()
