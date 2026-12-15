@@ -70,6 +70,30 @@ def _(t):
     t.end()
 
 
+class _Cp1252Stream:
+    """Windows console stand-in: raises UnicodeEncodeError on emoji."""
+
+    encoding = "cp1252"
+
+    def __init__(self):
+        self.written = []
+
+    def write(self, text):
+        text.encode(self.encoding)
+        self.written.append(text)
+
+    def flush(self):
+        pass
+
+
+@test("worker: run_with_worker survives unencodable output on cp1252 stream")
+def _(t):
+    stream = _Cp1252Stream()
+    code = run_with_worker([_named(_pass, "scope: \U0001f44c")], format_name="tap", stream=stream)
+    t.equal((code, "ok 1" in "".join(stream.written)), (0, True))
+    t.end()
+
+
 @test("worker: _exit_code stop beats fail")
 def _(t):
     t.equal(_exit_code({"failed": 3}, lambda: True), 2)
