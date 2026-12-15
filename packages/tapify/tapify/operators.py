@@ -3,6 +3,10 @@ import traceback
 
 from deepdiff import DeepDiff
 
+from tapify.diff import diff as _diff
+from tapify.format import format_output
+from tapify.validator import _is_internal, filter_frames, get_at, get_stack
+
 
 def _deep_is(result, expected) -> bool:
     """Structural equality: same types recursively, same values."""
@@ -25,8 +29,6 @@ def not_ok(result, message="should be falsy") -> dict:
 
 
 def equal(result, expected, message="should equal") -> dict:
-    from tapify.diff import diff as _diff
-
     is_eq = result == expected and type(result) is type(expected)
     output = (
         "" if is_eq else (_diff(expected, result) or "    result: values not equal, but deepEqual")
@@ -41,8 +43,6 @@ def equal(result, expected, message="should equal") -> dict:
 
 
 def not_equal(result, expected, message="should not equal") -> dict:
-    from tapify.diff import diff as _diff
-
     is_eq = result == expected and type(result) is type(expected)
     output = (
         ""
@@ -59,8 +59,6 @@ def not_equal(result, expected, message="should not equal") -> dict:
 
 
 def deep_equal(result, expected, message="should deep equal") -> dict:
-    from tapify.diff import diff as _diff
-
     is_eq = _deep_is(result, expected)
     output = "" if is_eq else _diff(expected, result)
     return {
@@ -73,8 +71,6 @@ def deep_equal(result, expected, message="should deep equal") -> dict:
 
 
 def not_deep_equal(result, expected, message="should not deep equal") -> dict:
-    from tapify.diff import diff as _diff
-
     is_eq = _deep_is(result, expected)
     output = "" if not is_eq else _diff(expected, result)
     return {
@@ -91,8 +87,6 @@ def pass_(message="(unnamed assert)") -> dict:
 
 
 def fail(error, at="") -> dict:
-
-    from tapify.validator import _is_internal, filter_frames
 
     frames = traceback.extract_tb(getattr(error, "__traceback__", None))
     kept = [frame for frame in frames if not _is_internal(frame.filename)]
@@ -142,8 +136,6 @@ _OPERATORS = {
 
 def _run(name, runner_state, test_state):
 
-    from tapify.format import format_output
-
     runner_state["inc_count"]()
     count = runner_state["count"]()
     fmt = runner_state["formatter"]
@@ -154,8 +146,6 @@ def _run(name, runner_state, test_state):
         return
 
     runner_state["inc_failed"]()
-    from tapify.validator import get_at, get_stack
-
     error_stack = test_state.get("stack") or get_stack()
     fmt.emit(
         "fail",

@@ -1,6 +1,12 @@
 import asyncio
 import io
 import os
+import sys
+from functools import wraps
+
+from tapify.formatter import create_formatter
+from tapify.run_tests import run_tests
+from tapify.validator import get_at
 
 _tests: list = []
 _inited: dict = {"format": "tap"}
@@ -23,8 +29,6 @@ def reset() -> None:
 
 def test(message: str, fn=None, **options):
     def _reg(fn):
-        from tapify.validator import get_at
-
         _tests.append(
             {
                 "message": message,
@@ -64,7 +68,6 @@ def stub(overrides: dict):
             t.ok('ignored')
             t.end()
     """
-    from functools import wraps
 
     def decorator(fn):
         @wraps(fn)
@@ -121,9 +124,6 @@ def create_test(*, format="tap", formatter=None, stream=None, **options):
     Used by formatter spec tests.
     stream is io.StringIO; run() is synchronous (calls asyncio.run).
     """
-    from tapify.formatter import create_formatter
-    from tapify.run_tests import run_tests
-
     local_tests = []
     buf = stream or io.StringIO()
     fmt_module = formatter or format
@@ -132,8 +132,6 @@ def create_test(*, format="tap", formatter=None, stream=None, **options):
 
     def local_test(message, fn=None, **opts):
         def _reg(fn):
-            from tapify.validator import get_at
-
             local_tests.append(
                 {
                     "message": message,
@@ -198,19 +196,12 @@ def create_test(*, format="tap", formatter=None, stream=None, **options):
 
 def create_stream():
     """Returns the harness for the current format (for CLI to pipe to stdout)."""
-    from tapify.formatter import create_formatter
-
     harness, _ = create_formatter(_inited.get("format", "tap"))
     return harness
 
 
 def run():
     """Run all globally registered tests. Returns the result dict."""
-    import sys
-
-    from tapify.formatter import create_formatter
-    from tapify.run_tests import run_tests
-
     harness, facade = create_formatter(_inited.get("format", "tap"))
     quiet = _inited.get("quiet", False)
     stream = io.StringIO() if quiet else (_inited.get("stream") or sys.stdout)

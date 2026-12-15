@@ -1,5 +1,7 @@
 import re
 
+from tapify.validator import _is_internal
+
 _FILE_RE = re.compile(r'File "([^"]+)", line (\d+)')
 
 _REASON_USER = 3
@@ -17,8 +19,6 @@ def parse_at(stack: str) -> str:
     lines = stack.splitlines()
     if len(lines) == 1:
         return stack
-    from tapify.validator import _is_internal
-
     for line in lines:
         found = _FILE_RE.search(line)
         if not found:

@@ -7,6 +7,7 @@ import threading
 from tapify import exit_codes
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
+from tapify.worker.create_console_log import override_stdout
 
 
 class _QueueFormatter:
@@ -94,8 +95,6 @@ def run_without_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
 
 
 def _override_stdout(q):
-    from tapify.worker.create_console_log import override_stdout
-
     return override_stdout(q)
 
 
