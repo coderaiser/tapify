@@ -2,7 +2,6 @@ import os
 import shutil
 import sys
 
-_total_box: list = [0]
 _last_render_box: list = []
 
 OK = "👌"
@@ -114,6 +113,7 @@ def _render_bar(count, done, color, test="", failed=0) -> str:
 def create_formatter(color=None):
     """createFormatter() protocol — returns an object with formatter hooks."""
     color = color or os.environ.get("TAPIFY_PROGRESS_BAR_COLOR", "#f9d472")
+    total_box: list = [0]
     store: list = [""]
     lines: list = []
     current_test: list = [""]
@@ -123,7 +123,7 @@ def create_formatter(color=None):
     class _Formatter:
         @staticmethod
         def start(*, total=0, **_):
-            _total_box[0] = total
+            total_box[0] = total
             done[0] = 0
             fails[0] = 0
             lines.clear()
@@ -147,7 +147,7 @@ def create_formatter(color=None):
         def test_end(*, count=0, total=0, **_):
             del count
             done[0] += 1
-            total = total or _total_box[0]
+            total = total or total_box[0]
             stream = _get_stream(total)
             rendered = _render_bar(total, done[0], color, current_test[0], fails[0])
             _last_render_box.append(rendered)
@@ -199,7 +199,7 @@ def create_formatter(color=None):
 
         @staticmethod
         def end(*, count=0, passed=0, failed=0, skipped=0, **_) -> str:
-            stream = _get_stream(_total_box[0])
+            stream = _get_stream(total_box[0])
             # Mirror cli-progress clearOnComplete: true + hideCursor: true:
             # \r → column 0, \x1b[2K → erase entire line, \x1b[?25h → show cursor
             if hasattr(stream, "isatty") and stream.isatty():
