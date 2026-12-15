@@ -322,7 +322,7 @@ def _(t):
         fmt.test_end(TestEndEvent(count=1, total=1))
     finally:
         sys.stderr = orig
-    rendered = fpb._last_render()[0]
+    rendered = fmt.renders[0]
     t.match(rendered, r" \| 1 \| 1/1 \| scope: bad")
     t.end()
 
@@ -343,7 +343,7 @@ def _(t):
         fmt.test_end(TestEndEvent(count=1, total=1))
     finally:
         sys.stderr = orig
-    rendered = fpb._last_render()[0]
+    rendered = fmt.renders[0]
     t.not_match(rendered, r"👌")
     t.end()
 
@@ -357,7 +357,7 @@ def _(t):
     fmt.test_end(TestEndEvent(count=1, total=2))
     fmt.test(TestEvent(test="b"))
     fmt.test_end(TestEndEvent(count=2, total=2))
-    first = fpb._last_render()[0]
+    first = fmt.renders[0]
     t.not_match(first, r"👌")
     t.end()
 
@@ -371,7 +371,7 @@ def _(t):
     fmt.test_end(TestEndEvent(count=1, total=2))
     fmt.test(TestEvent(test="b"))
     fmt.test_end(TestEndEvent(count=2, total=2))
-    second = fpb._last_render()[1]
+    second = fmt.renders[1]
     t.match(second, r"\| 👌 \|")
     t.end()
 
@@ -563,7 +563,7 @@ def _(t):
         second.start(StartEvent(total=4))
         first.test(TestEvent(test="scope: a"))
         first.test_end(TestEndEvent(count=1, total=0))
-        return fpb._last_render()
+        return first.renders
 
     rendered = _with_env({"TAPIFY_PROGRESS_BAR": "0"}, _inner)
     t.match(rendered[-1], r"1/2 \|")
