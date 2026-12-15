@@ -51,6 +51,12 @@ Exit codes follow supertape exactly:
 `tap`, `fail`, `short`, `progress-bar` (default), `json-lines`. Select with
 `-f/--format`. On CI the default is `tap`.
 
+A custom formatter is a module with a `create_formatter()` function. The
+function returns an object that implements `tapify.formatter.protocol.Formatter`.
+Each hook receives one event from `tapify.formatter.event`. A hook returns
+the text to write, or `None`. Register the module in the `tapify.formatter`
+entry-point group.
+
 ## Environment variables
 
 | Variable | Default | Controls |
@@ -61,6 +67,10 @@ Exit codes follow supertape exactly:
 | `TAPIFY_CHECK_ASSERTIONS_COUNT` | `1` | one assertion per test |
 | `TAPIFY_CHECK_SKIPPED` | `0` | non-zero exit on skipped tests |
 | `TAPIFY_PROGRESS_BAR` | unset | force bar on (`1`) / off (`0`) |
+| `TAPIFY_PROGRESS_BAR_MIN` | `100` | minimum test count that shows the bar |
+| `TAPIFY_PROGRESS_BAR_COLOR` | `#f9d472` | color of the bar |
+| `TAPIFY_PROGRESS_BAR_STACK` | `1` | show the stack of a failure in the bar output |
+| `TAPIFY_LOAD_LOOP_TIMEOUT` | `5` | delay of the load loop (ms) |
 | `CI` | unset | truthy → tap format, bar disabled |
 
 A sync test that runs past its timeout keeps its thread alive until the

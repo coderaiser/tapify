@@ -4,6 +4,14 @@ import re
 import sys
 
 from tapify import test
+from tapify.formatter.event import (
+    CommentEvent,
+    EndEvent,
+    FailEvent,
+    StartEvent,
+    TestEndEvent,
+    TestEvent,
+)
 from tapify.supertape import create_test
 
 import formatter_progress_bar as fpb
@@ -165,8 +173,8 @@ def _(t):
 @test("formatter_progress_bar: create_formatter protocol works")
 def _(t):
     formatter = fpb.create_formatter("#ff0000")
-    formatter.start(total=1)
-    out = formatter.end(count=1, passed=1, failed=0, skipped=0)
+    formatter.start(StartEvent(total=1))
+    out = formatter.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     t.ok(out.startswith("\r") and "TAP version 13" in out)
     t.end()
 
@@ -181,25 +189,27 @@ def _(t):
     sys.stderr = captured
     try:
         fmt = fpb.create_formatter("#f9d472")
-        fmt.start(total=1)
-        fmt.test(test="scope: bar")
+        fmt.start(StartEvent(total=1))
+        fmt.test(TestEvent(test="scope: bar"))
 
         def bad(t2):
             t2.ok(False)
             t2.end()
 
         fmt.fail(
-            at="at file.py:1",
-            count=1,
-            message="bad thing",
-            operator="ok",
-            result=False,
-            expected=True,
-            output="",
-            error_stack="stack here",
+            FailEvent(
+                at="at file.py:1",
+                count=1,
+                message="bad thing",
+                operator="ok",
+                result=False,
+                expected=True,
+                output="",
+                error_stack="stack here",
+            )
         )
-        fmt.test_end(count=1, total=1)
-        out = fmt.end(count=1, passed=0, failed=1, skipped=1)
+        fmt.test_end(TestEndEvent(count=1, total=1))
+        out = fmt.end(EndEvent(count=1, passed=0, failed=1, skipped=1))
         ok = all(
             re.search(p, out) for p in (r"# scope: bar", r"bad thing", r"⚠️ skip 1", r"# ❌ fail 1")
         )
@@ -253,9 +263,9 @@ def _(t):
 @test("formatter_progress_bar: comment is buffered")
 def _(t):
     fmt = fpb.create_formatter()
-    fmt.start(total=1)
-    result = fmt.comment(message="note")
-    out = fmt.end(count=1, passed=1, failed=0, skipped=0)
+    fmt.start(StartEvent(total=1))
+    result = fmt.comment(CommentEvent(message="note"))
+    out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     t.ok(result is None and "# note" in out)
     t.end()
 
@@ -273,8 +283,8 @@ def _(t):
     sys.stderr = captured
     try:
         fmt = fpb.create_formatter("#f9d472")
-        fmt.start(total=1)
-        out = fmt.end(count=1, passed=1, failed=0, skipped=0)
+        fmt.start(StartEvent(total=1))
+        out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     finally:
         sys.stderr = orig
     # output is returned for the harness to write — never written twice
@@ -299,10 +309,10 @@ def _(t):
     sys.stderr = _NoTty()
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=1)
-        fmt.test(test="scope: bad")
-        fmt.fail(at="", count=1, message="m", operator="ok", result=False, expected=True)
-        fmt.test_end(count=1, total=1)
+        fmt.start(StartEvent(total=1))
+        fmt.test(TestEvent(test="scope: bad"))
+        fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+        fmt.test_end(TestEndEvent(count=1, total=1))
     finally:
         sys.stderr = orig
     rendered = fpb._last_render()[0]
@@ -320,10 +330,10 @@ def _(t):
     sys.stderr = _NoTty()
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=1)
-        fmt.test(test="scope: bad")
-        fmt.fail(at="", count=1, message="m", operator="ok", result=False, expected=True)
-        fmt.test_end(count=1, total=1)
+        fmt.start(StartEvent(total=1))
+        fmt.test(TestEvent(test="scope: bad"))
+        fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+        fmt.test_end(TestEndEvent(count=1, total=1))
     finally:
         sys.stderr = orig
     rendered = fpb._last_render()[0]
@@ -334,12 +344,12 @@ def _(t):
 @test("formatter_progress_bar: failed count resets on next test")
 def _(t):
     fmt = fpb.create_formatter()
-    fmt.start(total=2)
-    fmt.test(test="a")
-    fmt.fail(at="", count=1, message="m", operator="ok", result=False, expected=True)
-    fmt.test_end(count=1, total=2)
-    fmt.test(test="b")
-    fmt.test_end(count=2, total=2)
+    fmt.start(StartEvent(total=2))
+    fmt.test(TestEvent(test="a"))
+    fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+    fmt.test_end(TestEndEvent(count=1, total=2))
+    fmt.test(TestEvent(test="b"))
+    fmt.test_end(TestEndEvent(count=2, total=2))
     first = fpb._last_render()[0]
     t.not_match(first, r"👌")
     t.end()
@@ -348,12 +358,12 @@ def _(t):
 @test("formatter_progress_bar: 👌 returns on passing test")
 def _(t):
     fmt = fpb.create_formatter()
-    fmt.start(total=2)
-    fmt.test(test="a")
-    fmt.fail(at="", count=1, message="m", operator="ok", result=False, expected=True)
-    fmt.test_end(count=1, total=2)
-    fmt.test(test="b")
-    fmt.test_end(count=2, total=2)
+    fmt.start(StartEvent(total=2))
+    fmt.test(TestEvent(test="a"))
+    fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+    fmt.test_end(TestEndEvent(count=1, total=2))
+    fmt.test(TestEvent(test="b"))
+    fmt.test_end(TestEndEvent(count=2, total=2))
     second = fpb._last_render()[1]
     t.match(second, r"\| 👌 \|")
     t.end()
@@ -398,7 +408,7 @@ def _(t):
 @test("formatter_progress_bar: consecutive renders stay on one line")
 def _(t):
     fmt = fpb.create_formatter()
-    fmt.start(total=10)
+    fmt.start(StartEvent(total=10))
     writes = []
 
     class _Stream:
@@ -419,8 +429,8 @@ def _(t):
     sys.stderr = _Stream()
     try:
         for i in range(1, 11):
-            fmt.test(test=f"scope: test number {i}")
-            fmt.test_end(count=i, total=10)
+            fmt.test(TestEvent(test=f"scope: test number {i}"))
+            fmt.test_end(TestEndEvent(count=i, total=10))
     finally:
         sys.stderr = orig_stderr
         if saved is None:
@@ -452,10 +462,10 @@ def _(t):
     sys.stderr = _FakeTty()
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=1)
-        fmt.test(test="scope: x")
-        fmt.test_end(count=1, total=1)
-        out = fmt.end(count=1, passed=1, failed=0, skipped=0)
+        fmt.start(StartEvent(total=1))
+        fmt.test(TestEvent(test="scope: x"))
+        fmt.test_end(TestEndEvent(count=1, total=1))
+        out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     finally:
         sys.stderr = orig_stderr
         if saved is None:
@@ -489,7 +499,7 @@ def _(t):
     sys.stderr = _FakeTty()
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=5)
+        fmt.start(StartEvent(total=5))
     finally:
         sys.stderr = orig_stderr
         if saved is None:
@@ -542,10 +552,10 @@ def _(t):
     def _inner():
         first = fpb.create_formatter()
         second = fpb.create_formatter()
-        first.start(total=2)
-        second.start(total=4)
-        first.test(test="scope: a")
-        first.test_end(count=1, total=0)
+        first.start(StartEvent(total=2))
+        second.start(StartEvent(total=4))
+        first.test(TestEvent(test="scope: a"))
+        first.test_end(TestEndEvent(count=1, total=0))
         return fpb._last_render()
 
     rendered = _with_env({"TAPIFY_PROGRESS_BAR": "0"}, _inner)

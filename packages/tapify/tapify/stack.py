@@ -30,20 +30,24 @@ def _is_user(filename: str) -> bool:
 
 
 def filter_frames(frames: list) -> list:
-    """Return only user-code frames, in stack order (Python internals dropped).
-    Falls back to the original frames when no user frame is found."""
+    """Return the frames of the user code in stack order. Drop the Python internal frames.
+
+    Return all frames when no frame belongs to the user code.
+    """
     kept = [frame for frame in frames if _is_user(frame.filename)]
     return kept or list(frames)
 
 
 def get_stack() -> str:
-    """Formatted call stack starting from user code, no Python internals."""
+    """Return the call stack as text. Start at the user code. Omit the Python internal frames."""
     return "".join(traceback.format_list(filter_frames(traceback.extract_stack())))
 
 
 def get_at() -> str:
-    """Walk the Python call stack, skip runner/internal frames,
-    return 'at filename:lineno' of the deepest user frame."""
+    """Return "at filename:lineno" of the deepest frame of the user code.
+
+    Skip the runner frames and the Python internal frames.
+    """
     all_frames = list(traceback.extract_stack())
     frames = all_frames
     if frames and not _is_user(frames[-1].filename):

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import pathlib
 import shutil
@@ -5,15 +7,21 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest import mock
 
-from tapify import test
+from tapify import __main__ as main_module
+from tapify import exit_codes, supertape, test, worker
+from tapify.cli.parse_args import parse_args
+from tapify.validator import reset_validations
 
 _PY = sys.executable
 
 
 def _run(args, env=None) -> int:
     e = {**os.environ, **(env or {})}
-    return subprocess.run([_PY, "-m", "tapify", *args], env=e, capture_output=True).returncode
+    return subprocess.run(
+        [_PY, "-m", "tapify", *args], env=e, capture_output=True, check=False
+    ).returncode
 
 
 def _write_spec(body) -> str:
@@ -130,6 +138,7 @@ def _(t):
             capture_output=True,
             cwd=d,
             timeout=30,
+            check=False,
         )
         code = r.returncode
     finally:
@@ -221,6 +230,7 @@ def _(t):
     try:
         subprocess.run(
             [_PY, "-m", "tapify", "slow.spec.py", "-f", "tap", "--no-worker"],
+            check=False,
             env=env,
             capture_output=True,
             cwd=d,
@@ -230,4 +240,127 @@ def _(t):
         shutil.rmtree(d)
     elapsed = time.monotonic() - start
     t.ok(elapsed < 2, f"process took {elapsed:.2f}s")
+    t.end()
+
+
+@contextlib.contextmanager
+def _isolated_state():
+    """Keep the tests and the options of the default state out of the running suite."""
+    state = supertape._default_state
+    saved_tests, saved_options = state.tests, dict(state.options)
+    state.tests = []
+    try:
+        yield state
+    finally:
+        state.tests = saved_tests
+        state.options.clear()
+        state.options.update(saved_options)
+        reset_validations()
+
+
+@contextlib.contextmanager
+def _working_directory(directory):
+    previous = pathlib.Path.cwd()
+    os.chdir(directory)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
+
+
+@test("cli: _collect_files returns nothing for an unmatched pattern")
+def _(t):
+    t.equal(main_module._collect_files(["__nonexistent_glob__"]), [])
+    t.end()
+
+
+@test("cli: _collect_files returns an absolute file once")
+def _(t):
+    name = _write_spec("")
+    files = main_module._collect_files([name, name])
+    _cleanup(name)
+    t.equal(files, [pathlib.Path(name)])
+    t.end()
+
+
+@test("cli: _collect_files ignores an absolute path that is not a file")
+def _(t):
+    t.equal(main_module._collect_files(["/definitely/__missing__.spec.py"]), [])
+    t.end()
+
+
+@test("cli: _collect_files finds files by glob in sorted order")
+def _(t):
+    directory = pathlib.Path(tempfile.mkdtemp())
+    (directory / "b.spec.py").write_text("")
+    (directory / "a.spec.py").write_text("")
+    with _working_directory(directory):
+        files = main_module._collect_files(["*.spec.py", "./*.spec.py"])
+    shutil.rmtree(directory)
+    t.equal([file.name for file in files], ["a.spec.py", "b.spec.py"])
+    t.end()
+
+
+@test("cli: _collect_files skips the node_modules directory")
+def _(t):
+    directory = pathlib.Path(tempfile.mkdtemp())
+    (directory / "node_modules").mkdir()
+    (directory / "node_modules" / "a.spec.py").write_text("")
+    with _working_directory(directory):
+        files = main_module._collect_files(["**/*.spec.py"])
+    shutil.rmtree(directory)
+    t.equal(files, [])
+    t.end()
+
+
+@test("cli: _configure sets the format option of supertape")
+def _(t):
+    with _isolated_state() as state:
+        main_module._configure(parse_args(["-f", "short"]))
+        t.equal(state.options["format"], "short")
+    t.end()
+
+
+@test("cli: _configure exits with UNHANDLED when a required module fails")
+def _(t):
+    code = None
+    with _isolated_state():
+        try:
+            main_module._configure(parse_args(["-r", "__not_a_module__"]))
+        except SystemExit as error:
+            code = error.code
+    t.equal(code, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test("cli: _load_modules registers the test cases of the files")
+def _(t):
+    name = _write_spec(
+        'from tapify import test\n@test("scope: loaded")\ndef _(t): t.ok(True); t.end()\n'
+    )
+    with _isolated_state() as state:
+        main_module._load_modules([pathlib.Path(name)])
+        messages = [case.message for case in state.tests]
+    _cleanup(name)
+    t.equal(messages, ["scope: loaded"])
+    t.end()
+
+
+@test("cli: _run returns the exit code of a run without worker")
+def _(t):
+    with _isolated_state(), contextlib.redirect_stdout(io.StringIO()):
+        code = main_module._run(parse_args(["--no-worker", "-f", "tap"]))
+    t.equal(code, exit_codes.OK)
+    t.end()
+
+
+@test("cli: _run returns UNHANDLED when the run raises")
+def _(t):
+    with (
+        _isolated_state(),
+        contextlib.redirect_stderr(io.StringIO()),
+        mock.patch.object(worker, "run_with_worker", side_effect=RuntimeError("boom")),
+    ):
+        code = main_module._run(parse_args(["-f", "tap"]))
+    t.equal(code, exit_codes.UNHANDLED)
     t.end()

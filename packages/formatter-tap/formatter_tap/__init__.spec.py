@@ -2,6 +2,7 @@ import io
 import re
 
 from tapify import test
+from tapify.formatter.event import CommentEvent, TestEndEvent
 from tapify.supertape import create_test
 
 import formatter_tap
@@ -79,12 +80,12 @@ def _(t):
 
 @test("formatter_tap: comment hook writes comment line")
 def _(t):
-    result = formatter_tap.comment(message="hello")
+    result = formatter_tap.create_formatter().comment(CommentEvent(message="hello"))
     t.equal(result, "# hello\n")
     t.end()
 
 
 @test("formatter_tap: test_end returns None")
 def _(t):
-    t.equal(formatter_tap.test_end(count=1), None)
+    t.equal(formatter_tap.create_formatter().test_end(TestEndEvent(count=1)), None)
     t.end()

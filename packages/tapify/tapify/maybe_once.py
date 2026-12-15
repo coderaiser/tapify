@@ -2,10 +2,11 @@ import threading
 
 
 def maybe_once(fn):
-    """Decorator. Wrapped fn runs once; subsequent calls are no-ops.
+    """Wrap a function. The wrapper runs the function one time. Later calls do nothing.
 
-    When wrapper.disable_once() is active, the fn runs every time.
-    Each wrapped fn owns its flag.
+    Call wrapper.disable_once() to run the function at each call.
+    Call wrapper.enable_once() to restore the default.
+    Each wrapper has its own flag.
     """
     called = set()
     called_lock = threading.Lock()

@@ -12,15 +12,7 @@ from tapify.validator import set_validations
 
 
 def main():
-    # Windows ANSI
-    if os.name == "nt":
-        try:
-            import colorama
-
-            colorama.just_fix_windows_console()
-        except ImportError:
-            pass
-
+    _enable_windows_ansi()
     args = parse_args(sys.argv[1:])
 
     if args.help:
@@ -31,7 +23,31 @@ def main():
         sys.stdout.write(f"v{__version__}\n")
         sys.exit(exit_codes.OK)
 
-    # Apply validation flags
+    _configure(args)
+    files = _collect_files(args.patterns)
+
+    if not files:
+        sys.exit(exit_codes.OK)  # no files is not an error
+
+    if not args.dry_run:
+        _load_modules(files)
+
+    sys.exit(_run(args))
+
+
+def _enable_windows_ansi():
+    """Enable the ANSI escape codes of a Windows console."""
+    if os.name == "nt":
+        try:
+            import colorama  # noqa: PLC0415 - Import colorama on Windows only.
+
+            colorama.just_fix_windows_console()
+        except ImportError:
+            pass
+
+
+def _configure(args):
+    """Apply the validations. Import the required modules. Initialize supertape."""
     set_validations(
         {
             "check_duplicates": args.check_duplicates,
@@ -40,28 +56,13 @@ def main():
         }
     )
 
-    # --require
     for module in args.require:
         try:
             importlib.import_module(module)
-        except Exception:
+        except Exception:  # noqa: BLE001 - Report every error of a required module.
             sys.stderr.write(traceback.format_exc())
             sys.exit(exit_codes.UNHANDLED)
 
-    # Glob test files
-    files: list[Path] = []
-    for pattern in args.patterns:
-        candidate = Path(pattern)
-        # On Windows "/x/y.py" has a root but no drive: not is_absolute(), yet glob() rejects it
-        if candidate.is_absolute() or candidate.anchor:
-            if candidate.is_file() and candidate not in files:
-                files.append(candidate)
-            continue
-        for p in sorted(Path(".").glob(pattern)):
-            if p not in files and "node_modules" not in p.parts:
-                files.append(p)
-
-    # init supertape
     init(
         {
             "run": False,
@@ -74,29 +75,49 @@ def main():
         }
     )
 
-    if not files:
-        sys.exit(exit_codes.OK)  # no files is not an error
 
-    if not args.dry_run:
-        for f in files:
-            _import_file(f)
+def _collect_files(patterns: list[str]) -> list[Path]:
+    """Return the files of the patterns. Return each file one time.
 
-    # Run — with or without worker
+    On Windows, the path "/x/y.py" has a root but no drive.
+    Then is_absolute() is false, but glob() rejects the path.
+    """
+    files: list[Path] = []
+    for pattern in patterns:
+        candidate = Path(pattern)
+        if candidate.is_absolute() or candidate.anchor:
+            if candidate.is_file() and candidate not in files:
+                files.append(candidate)
+            continue
+        for path in sorted(Path().glob(pattern)):
+            if path not in files and "node_modules" not in path.parts:
+                files.append(path)
+    return files
+
+
+def _load_modules(files: list[Path]):
+    """Import each file. An import registers the test cases of the file."""
+    for file in files:
+        _import_file(file)
+
+
+def _run(args) -> int:
+    """Run the registered test cases. Return the exit code."""
+    run = worker.run_with_worker if args.worker else worker.run_without_worker
     try:
-        if args.worker:
-            code = worker.run_with_worker(supertape.get_tests(), format_name=args.format)
-        else:
-            code = worker.run_without_worker(supertape.get_tests(), format_name=args.format)
-    except Exception:
+        return run(supertape.get_tests(), format_name=args.format)
+    except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())
-        sys.exit(exit_codes.UNHANDLED)
-
-    sys.exit(code)  # _exit_code() already applied in worker._exit_code()
+        return exit_codes.UNHANDLED
 
 
 def _import_file(path: Path):
-    # Never use path.stem directly: "__main__.py" would get __name__ ==
-    # "__main__" and re-execute main() → infinite recursion.
+    """Import the file as a module.
+
+    Do not use path.stem as the module name.
+    The file "__main__.py" would get the name "__main__".
+    Then the import runs main() again, and the recursion does not end.
+    """
     name = f"tapify_spec_{path.stem}"
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)

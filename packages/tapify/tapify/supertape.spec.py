@@ -14,7 +14,7 @@ def _(t):
 
 @test("supertape: create_test isolates tests")
 def _(t):
-    t_fn, buf, run = create_test(test_format="tap", stream=io.StringIO())
+    t_fn, _buf, run = create_test(test_format="tap", stream=io.StringIO())
     t.equal((callable(t_fn), callable(run)), (True, True))
     t.end()
 
@@ -139,7 +139,7 @@ def _(t):
     supertape.test.skip("scope: skipped-global")(fn)
     supertape.test.only("scope: only-global")(fn)
     messages = [entry.message for entry in supertape.get_tests()]
-    only_entry = [e for e in supertape.get_tests() if e.message == "scope: only-global"][0]
+    only_entry = next(e for e in supertape.get_tests() if e.message == "scope: only-global")
     t.equal(
         ("scope: skipped-global" in messages, only_entry.only),
         (True, True),
@@ -271,4 +271,22 @@ def _(t):
     result = [case.message for case in supertape.get_tests()]
     supertape.reset()
     t.equal(result, ["scope: default"])
+    t.end()
+
+
+@test("supertape: _create_local_test registers a test case in the given list")
+def _(t):
+    cases = []
+    local_test = supertape._create_local_test(cases)
+    local_test("scope: local")(lambda t2: None)
+    t.equal([case.message for case in cases], ["scope: local"])
+    t.end()
+
+
+@test("supertape: _create_local_test extend registers a test case in the given list")
+def _(t):
+    cases = []
+    local_test = supertape._create_local_test(cases)
+    local_test.extend({"pos": lambda ops: ops["ok"]})("scope: extended")(lambda t2: None)
+    t.equal([case.message for case in cases], ["scope: extended"])
     t.end()

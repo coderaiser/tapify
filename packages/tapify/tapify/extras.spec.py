@@ -11,6 +11,7 @@ import time
 
 from tapify import supertape, test
 from tapify.emitter import _default_loop
+from tapify.formatter.event import EndEvent, FailEvent, StartEvent, TestEvent
 from tapify.formatter.harness import Harness
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
 from tapify.operators import end as op_end
@@ -62,7 +63,7 @@ def _(t):
         'from tapify import test\n@test("extras: pass")\ndef _(t): t.ok(True); t.end()\n'
     )
     code = _main_run([name, "-f", "tap", "--no-worker"])
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
@@ -73,7 +74,7 @@ def _(t):
         'from tapify import test\n@test("extras: fail")\ndef _(t): t.ok(False); t.end()\n'
     )
     code = _main_run([name, "-f", "tap", "--no-worker"])
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 1)
     t.end()
 
@@ -90,7 +91,7 @@ def _(t):
         os.environ.pop("TAPIFY_CHECK_SKIPPED", None)
     else:
         os.environ["TAPIFY_CHECK_SKIPPED"] = saved
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 5)
     t.end()
 
@@ -113,7 +114,7 @@ def _(t):
         'from tapify import test\n@test("extras: never")\ndef _(t): raise RuntimeError()\n'
     )
     code = _main_run([name, "-f", "tap", "--no-worker", "--dry-run"])
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
@@ -327,9 +328,8 @@ def _(t):
 @test("extras: harness tolerates null stream")
 def _(t):
     class M:
-        @staticmethod
-        def start(*, total, **_):
-            return f"total={total}"
+        def start(self, event):
+            return f"total={event.total}"
 
     h = Harness(M())
     h.pipe(None)
@@ -343,7 +343,7 @@ def _(t):
     from tapify.worker import run_with_worker
 
     def talks(t2):
-        print("hello-from-test")
+        print("hello-from-test")  # noqa: T201 - The test case checks the capture of print.
         t2.ok(True)
         t2.end()
 
@@ -396,8 +396,8 @@ def _(t):
 def _(t):
     import formatter_tap
 
-    out = formatter_tap.fail(
-        count=3, message="m", operator="equal", expected=1, result=2, output=""
+    out = formatter_tap.create_formatter().fail(
+        FailEvent(count=3, message="m", operator="equal", expected=1, result=2, output="")
     )
     t.ok(bool(re.search(r"expected: \|-", out)) and "      1" in out)
     t.end()
@@ -407,8 +407,8 @@ def _(t):
 def _(t):
     import formatter_tap
 
-    out = formatter_tap.fail(
-        count=3, message="m", operator="equal", output="      diff: |-\n        - 1"
+    out = formatter_tap.create_formatter().fail(
+        FailEvent(count=3, message="m", operator="equal", output="      diff: |-\n        - 1")
     )
     t.ok("diff: |-" in out and "expected: |-" not in out)
     t.end()
@@ -428,7 +428,7 @@ def _(t):
         'from tapify import test\n@test("extras: dedup")\ndef _(t): t.ok(True); t.end()\n',
         encoding="utf-8",
     )
-    old_cwd = os.getcwd()
+    old_cwd = pathlib.Path.cwd()
     os.chdir(directory)
     try:
         code = _main_run(["*.spec.py", "./*.spec.py", "-f", "tap", "--no-worker"])
@@ -450,7 +450,7 @@ def _(t):
         'from tapify import test\n@test("extras: worker")\ndef _(t): t.ok(True); t.end()\n'
     )
     code = _main_run([name, "-f", "fail"])
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
@@ -466,7 +466,7 @@ def _(t):
 
     with _mock.patch.object(tapify.worker, "run_with_worker", side_effect=RuntimeError("boom")):
         code = _main_run([name, "-f", "tap"])
-    os.unlink(name)
+    pathlib.Path(name).unlink()
     t.equal(code, 3)
     t.end()
 
@@ -524,8 +524,8 @@ def _(t):
     saved = os.environ.pop("CI", None)
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=1)
-        out = fmt.end(count=1, passed=1, failed=0, skipped=0)
+        fmt.start(StartEvent(total=1))
+        out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
         t.ok("# ✅ ok" in out and "# fail" not in out)
     finally:
         if saved is not None:
@@ -577,8 +577,8 @@ def _(t):
     os.environ["CI"] = "1"
     try:
         fmt = fpb.create_formatter()
-        fmt.start(total=1)
-        out = fmt.end(count=1, passed=1, failed=0, skipped=0)
+        fmt.start(StartEvent(total=1))
+        out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
         t.ok("# ✅ ok" in out)
     finally:
         if saved is None:
@@ -614,9 +614,8 @@ def _(t):
             self.data.append(text)
 
     class M:
-        @staticmethod
-        def start(*, total, **_):
-            return f"total={total}"
+        def start(self, event):
+            return f"total={event.total}"
 
     sink = NoFlush()
     h = Harness(M(), sink)
@@ -630,11 +629,17 @@ def _(t):
     import formatter_progress_bar as fpb
 
     fmt = fpb.create_formatter()
-    fmt.start(total=1)
-    fmt.test(test="scope: diff")
+    fmt.start(StartEvent(total=1))
+    fmt.test(TestEvent(test="scope: diff"))
     fmt.fail(
-        at="a.py:1", count=1, message="m", operator="equal", output="      diff: |-\n        - 1"
+        FailEvent(
+            at="a.py:1",
+            count=1,
+            message="m",
+            operator="equal",
+            output="      diff: |-\n        - 1",
+        )
     )
-    out = fmt.end(count=1, passed=0, failed=1, skipped=0)
+    out = fmt.end(EndEvent(count=1, passed=0, failed=1, skipped=0))
     t.match(out, r"diff: \|-")
     t.end()

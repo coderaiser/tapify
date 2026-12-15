@@ -34,7 +34,7 @@ def _(t):
         {"check_assertions_count": True, "check_duplicates": False, "check_scopes": False}
     )
     v = create_validator(tests=_tests("scope: x"))
-    msg, at = v("scope: x", assertions_count=0)
+    msg, _at = v("scope: x", assertions_count=0)
     t.match(msg, r"have none")
     reset_validations()
     t.end()
@@ -46,7 +46,7 @@ def _(t):
         {"check_assertions_count": True, "check_duplicates": False, "check_scopes": False}
     )
     v = create_validator(tests=_tests("scope: x"))
-    msg, at = v("scope: x", assertions_count=2)
+    msg, _at = v("scope: x", assertions_count=2)
     t.match(msg, r"have more")
     reset_validations()
     t.end()
@@ -58,7 +58,7 @@ def _(t):
         {"check_scopes": True, "check_duplicates": False, "check_assertions_count": False}
     )
     v = create_validator(tests=_tests("no scope here"))
-    msg, at = v("no scope here", assertions_count=1)
+    msg, _at = v("no scope here", assertions_count=1)
     t.match(msg, r"Scope should be defined")
     reset_validations()
     t.end()

@@ -2,6 +2,7 @@ import io
 import re
 
 from tapify import test
+from tapify.formatter.event import SuccessEvent, TestEndEvent
 from tapify.supertape import create_test
 
 import formatter_fail
@@ -35,7 +36,10 @@ def _(t):
 
 @test("formatter_fail: success and test_end produce nothing")
 def _(t):
-    results = (formatter_fail.success(count=1, message="x"), formatter_fail.test_end(count=1))
+    results = (
+        formatter_fail.create_formatter().success(SuccessEvent(count=1, message="x")),
+        formatter_fail.create_formatter().test_end(TestEndEvent(count=1)),
+    )
     t.equal(results, (None, None))
     t.end()
 

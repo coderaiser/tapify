@@ -16,8 +16,15 @@ target-version = "py311"
 extend-exclude = ["README.md"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM",
+    "RET", "RUF", "PTH", "ARG", "BLE", "C90", "PERF", "PIE", "PL",
+    "TRY", "ERA", "T20", "A", "C4", "FURB", "SLF", "TC",
+]
 ignore = ["B006"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.spec.py" = ["ARG", "SLF", "PLR2004", "PLC0415"]
 
 [tool.coverage.run]
 source = ["packages"]
@@ -31,6 +38,7 @@ exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.:",
     "if os.name == .nt.:",
+    ": \\.\\.\\.$",
 ]
 
 [tool.ty.environment]

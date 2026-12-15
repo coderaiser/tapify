@@ -1,9 +1,10 @@
 import asyncio
 import contextlib
 import inspect
-import os
 import threading
+from dataclasses import dataclass
 
+from tapify import config
 from tapify.is_debug import is_debug
 from tapify.operators import init_operators
 from tapify.validator import create_validator
@@ -21,10 +22,26 @@ async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
     return await _run_list(active, skipped=skipped, formatter=formatter, is_stop=is_stop)
 
 
+@dataclass(slots=True)
+class _Counts:
+    """Count the test cases of one run."""
+
+    count: int = 0
+    failed: int = 0
+    passed: int = 0
+
+    def inc_count(self) -> None:
+        self.count += 1
+
+    def inc_failed(self) -> None:
+        self.failed += 1
+
+    def inc_passed(self) -> None:
+        self.passed += 1
+
+
 async def _run_list(tests, *, skipped, formatter, is_stop):
-    count = [0]
-    failed = [0]
-    passed = [0]
+    counts = _Counts()
     total = len(tests)
 
     formatter.emit("start", {"total": total})
@@ -32,34 +49,30 @@ async def _run_list(tests, *, skipped, formatter, is_stop):
 
     for test_def in tests:
         if is_stop():
-            count[0] = total - 1
+            counts.count = total - 1
             break
         await _run_one(
             test_def,
             formatter=formatter,
-            count=count,
+            counts=counts,
             total=total,
-            failed=failed,
-            passed=passed,
             validate=validate,
         )
 
-    formatter.emit(
-        "end",
-        {
-            "count": count[0],
-            "failed": failed[0],
-            "passed": passed[0],
-            "skipped": skipped,
-        },
-    )
-    return {"count": count[0], "failed": failed[0], "passed": passed[0], "skipped": skipped}
+    result = {
+        "count": counts.count,
+        "failed": counts.failed,
+        "passed": counts.passed,
+        "skipped": skipped,
+    }
+    formatter.emit("end", result)
+    return result
 
 
-async def _run_one(test_def, *, formatter, count, total, failed, passed, validate):
+async def _run_one(test_def, *, formatter, counts, total, validate):
     message = test_def.message
     fn = test_def.fn
-    timeout_ms = int(test_def.timeout or os.environ.get("TAPIFY_TIMEOUT", 3000))
+    timeout_ms = int(test_def.timeout or config.timeout())
     timeout_s = 3_000 if is_debug() else timeout_ms / 1000
 
     formatter.emit("test", {"test": message})
@@ -70,10 +83,10 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
 
     runner_state = {
         "formatter": formatter,
-        "count": lambda: count[0],
-        "inc_count": lambda: count.__setitem__(0, count[0] + 1),
-        "inc_passed": lambda: passed.__setitem__(0, passed[0] + 1),
-        "inc_failed": lambda: failed.__setitem__(0, failed[0] + 1),
+        "count": lambda: counts.count,
+        "inc_count": counts.inc_count,
+        "inc_passed": counts.inc_passed,
+        "inc_failed": counts.inc_failed,
         "is_ended": is_ended,
         "closed": closed,
         "assertions_count": lambda: assertions_count[0],
@@ -92,7 +105,7 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
             await asyncio.wait_for(_start_sync(fn, t), timeout=timeout_s)
     except TimeoutError:
         timed_out = True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - Report every error of a test case.
         error = e
 
     if timed_out:
@@ -115,17 +128,20 @@ async def _run_one(test_def, *, formatter, count, total, failed, passed, validat
     formatter.emit(
         "test:end",
         {
-            "count": count[0],
+            "count": counts.count,
             "total": total,
             "test": message,
-            "failed": failed[0],
+            "failed": counts.failed,
         },
     )
 
 
 def _start_sync(fn, t) -> asyncio.Future:
-    # A sync test runs in a daemon thread. Python cannot stop a thread, and a
-    # daemon thread does not keep the process alive after a timeout.
+    """Run a sync test case in a daemon thread. Return a future of the result.
+
+    Python cannot stop a thread.
+    A daemon thread does not keep the process alive after a timeout.
+    """
     loop = asyncio.get_running_loop()
     done = loop.create_future()
 
@@ -140,7 +156,7 @@ def _start_sync(fn, t) -> asyncio.Future:
     def _target():
         try:
             fn(t)
-        except BaseException as e:
+        except BaseException as e:  # noqa: BLE001 - Pass every error of the thread to the loop.
             _notify(done.set_exception, e)
         else:
             _notify(done.set_result, None)
