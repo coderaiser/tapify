@@ -1,6 +1,6 @@
 """Define the protocol of a formatter."""
 
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from tapify.formatter.event import (
     CommentEvent,
@@ -30,3 +30,10 @@ class Formatter(Protocol):
     def comment(self, event: CommentEvent, /) -> str | None: ...
 
     def end(self, event: EndEvent, /) -> str | None: ...
+
+
+@runtime_checkable
+class EventSink(Protocol):
+    """Receive the events of one run as pairs of a name and data."""
+
+    def emit(self, event: str, data: dict | None = None, **kwargs: Any) -> None: ...

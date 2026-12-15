@@ -2,6 +2,11 @@ from tapify import test
 from tapify.runner_state import Counts, RunnerState
 
 
+class _Sink:
+    def emit(self, event, data=None, **kwargs):
+        pass
+
+
 @test("runner_state: counts start at zero")
 def _(t):
     counts = Counts()
@@ -35,15 +40,15 @@ def _(t):
 
 @test("runner_state: a new state is open, not ended and has no assertions")
 def _(t):
-    state = RunnerState(formatter=object())
+    state = RunnerState(formatter=_Sink())
     t.deep_equal((state.assertions_count, state.is_ended, state.closed), (0, False, False))
     t.end()
 
 
 @test("runner_state: a new state starts with its own counts")
 def _(t):
-    first = RunnerState(formatter=object())
-    second = RunnerState(formatter=object())
+    first = RunnerState(formatter=_Sink())
+    second = RunnerState(formatter=_Sink())
     first.counts.inc_count()
     t.equal(second.counts.count, 0)
     t.end()
@@ -51,6 +56,6 @@ def _(t):
 
 @test("runner_state: the state keeps the formatter")
 def _(t):
-    formatter = object()
+    formatter = _Sink()
     t.equal(RunnerState(formatter=formatter).formatter is formatter, True)
     t.end()

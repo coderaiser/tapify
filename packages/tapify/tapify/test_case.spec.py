@@ -8,7 +8,7 @@ from unittest import mock
 
 from tapify import supertape, test
 from tapify.run_tests import run_tests
-from tapify.test_case import TestCase, default_validations
+from tapify.test_case import TestCase, Validations, default_validations
 
 
 def _pass(t):
@@ -52,7 +52,7 @@ def _(t):
             "only": bool,
             "extensions": dict,
             "at": str,
-            "validations": dict,
+            "validations": Validations,
             "timeout": int | None,
         },
     )
@@ -144,4 +144,10 @@ def _(t):
     )
     supertape.reset()
     t.equal(result, (True, "scope: registered", False, False, {}, default_validations(), 3000))
+    t.end()
+
+
+@test("test_case: default_validations has every key of Validations")
+def _(t):
+    t.deep_equal(set(default_validations()), set(Validations.__annotations__))
     t.end()

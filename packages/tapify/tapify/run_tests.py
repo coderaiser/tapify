@@ -4,13 +4,14 @@ import inspect
 import threading
 
 from tapify import config
+from tapify.formatter.protocol import EventSink
 from tapify.is_debug import is_debug
 from tapify.operators import init_operators
 from tapify.runner_state import Counts, RunnerState
 from tapify.validator import create_validator
 
 
-async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
+async def run_tests(tests: list, *, formatter: EventSink, is_stop=None) -> dict:
 
     is_stop = is_stop or (lambda: False)
     only = [t for t in tests if t.only]
@@ -22,7 +23,7 @@ async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
     return await _run_list(active, skipped=skipped, formatter=formatter, is_stop=is_stop)
 
 
-async def _run_list(tests, *, skipped, formatter, is_stop):
+async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
     counts = Counts()
     total = len(tests)
 
@@ -51,7 +52,7 @@ async def _run_list(tests, *, skipped, formatter, is_stop):
     return result
 
 
-async def _run_one(test_def, *, formatter, counts, total, validate):
+async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
     message = test_def.message
     fn = test_def.fn
     timeout_ms = int(test_def.timeout or config.timeout())
