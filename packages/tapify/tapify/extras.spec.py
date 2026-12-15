@@ -39,8 +39,8 @@ def _main_run(args):
     import tapify.supertape as st
 
     orig_argv, orig_stdout, orig_stderr = sys.argv, sys.stdout, sys.stderr
-    saved_tests = st._tests
-    st._tests = []  # isolate: only files imported by main() register
+    saved_tests = st._default_state.tests
+    st._default_state.tests = []  # isolate: only files imported by main() register
     sys.argv = ["tapify", *args]
     sys.stdout = io.StringIO()
     sys.stderr = io.StringIO()
@@ -53,7 +53,7 @@ def _main_run(args):
         sys.argv = orig_argv
         sys.stdout = orig_stdout
         sys.stderr = orig_stderr
-        st._tests = saved_tests
+        st._default_state.tests = saved_tests
     return code
 
 
@@ -239,7 +239,7 @@ def _(t):
         t2.pos(5)
         t2.end()
 
-    messages = {e.message: e for e in supertape._tests}
+    messages = {e.message: e for e in supertape.get_tests()}
     result = (
         bool(messages["scope: gs"].skip),
         bool(messages["scope: go"].only),
@@ -279,7 +279,7 @@ def _(t):
         t2.end()
 
     supertape.test("scope: direct", fn)
-    t.equal(supertape._tests[-1].message, "scope: direct")
+    t.equal(supertape.get_tests()[-1].message, "scope: direct")
     supertape.reset()
     t.end()
 
@@ -544,8 +544,8 @@ def _(t):
 
     ext = supertape.test.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
     ext("scope: gdirect", fn)
-    messages = [e.message for e in supertape._tests]
-    t.ok("scope: gdirect" in messages and bool(supertape._tests[-1].extensions))
+    messages = [e.message for e in supertape.get_tests()]
+    t.ok("scope: gdirect" in messages and bool(supertape.get_tests()[-1].extensions))
     supertape.reset()
     t.end()
 

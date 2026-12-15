@@ -1,7 +1,7 @@
 import io
 
 from tapify import supertape, test
-from tapify.supertape import create_stream, create_test, init, stub
+from tapify.supertape import SupertapeState, create_stream, create_test, init, stub
 
 
 @test("supertape: init stores options")
@@ -138,8 +138,8 @@ def _(t):
 
     supertape.test.skip("scope: skipped-global")(fn)
     supertape.test.only("scope: only-global")(fn)
-    messages = [entry.message for entry in supertape._tests]
-    only_entry = [e for e in supertape._tests if e.message == "scope: only-global"][0]
+    messages = [entry.message for entry in supertape.get_tests()]
+    only_entry = [e for e in supertape.get_tests() if e.message == "scope: only-global"][0]
     t.equal(
         ("scope: skipped-global" in messages, only_entry.only),
         (True, True),
@@ -158,7 +158,7 @@ def _(t):
 
     supertape.test.skip("scope: skipped-global")(fn)
     supertape.reset()
-    t.equal(supertape._tests, [])
+    t.equal(supertape.get_tests(), [])
     t.end()
 
 
@@ -196,4 +196,79 @@ def _(t):
 
     run()
     t.match(buf.getvalue(), r"ok 1")
+    t.end()
+
+
+@test("supertape: two states do not share registered tests")
+def _(t):
+    first, second = SupertapeState(), SupertapeState()
+
+    def fn(t2):
+        t2.ok(True)
+        t2.end()
+
+    supertape.test("scope: first", fn, state=first)
+    t.equal(([case.message for case in first.tests], second.tests), (["scope: first"], []))
+    t.end()
+
+
+@test("supertape: two states do not share options")
+def _(t):
+    first, second = SupertapeState(), SupertapeState()
+    init({"format": "fail"}, state=first)
+    result = (
+        supertape.get_options(state=first)["format"],
+        supertape.get_options(state=second)["format"],
+    )
+    t.equal(result, ("fail", "tap"))
+    t.end()
+
+
+@test("supertape: reset of one state keeps the other state")
+def _(t):
+    first, second = SupertapeState(), SupertapeState()
+
+    def fn(t2):
+        t2.ok(True)
+        t2.end()
+
+    supertape.test("scope: first", fn, state=first)
+    supertape.test("scope: second", fn, state=second)
+    supertape.reset(state=first)
+    t.equal((first.tests, [case.message for case in second.tests]), ([], ["scope: second"]))
+    t.end()
+
+
+@test("supertape: run executes only the tests of its own state")
+def _(t):
+    first, second = SupertapeState(), SupertapeState()
+
+    def good(t2):
+        t2.ok(True)
+        t2.end()
+
+    def bad(t2):
+        t2.ok(False)
+        t2.end()
+
+    init({"quiet": True}, state=first)
+    supertape.test("scope: good", good, state=first)
+    supertape.test("scope: bad", bad, state=second)
+    result = supertape.run(state=first)
+    t.equal((result["passed"], result["failed"]), (1, 0))
+    t.end()
+
+
+@test("supertape: get_tests returns the tests of the default state")
+def _(t):
+    supertape.reset()
+
+    def fn(t2):
+        t2.ok(True)
+        t2.end()
+
+    supertape.test("scope: default", fn)
+    result = [case.message for case in supertape.get_tests()]
+    supertape.reset()
+    t.equal(result, ["scope: default"])
     t.end()

@@ -132,7 +132,7 @@ def _(t):
     with mock.patch.dict(os.environ):
         os.environ.pop("TAPIFY_TIMEOUT", None)
         supertape.test("scope: registered", _pass)
-    entry = supertape._tests[-1]
+    entry = supertape.get_tests()[-1]
     result = (
         isinstance(entry, TestCase),
         entry.message,
