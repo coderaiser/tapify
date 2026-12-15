@@ -1,10 +1,9 @@
 import asyncio
-import os
 import queue
 import sys
 import threading
 
-from tapify import exit_codes
+from tapify import config, exit_codes
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
 from tapify.worker.create_console_log import override_stdout
@@ -34,18 +33,18 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
                 )
 
             asyncio.run(_run())
-        except BaseException as e:
+        except BaseException as e:  # noqa: BLE001 - Pass every error of the worker to the caller.
             worker_error = e
         finally:
             q.put(("__done__", {}))
 
-    # Capture the raw write before override_stdout replaces it, so formatter
-    # output bypasses the console-log redirection.
+    # Keep the raw write. override_stdout replaces it. The output of the formatter
+    # must not go through the console-log redirection.
     thread = threading.Thread(target=_worker, daemon=True)
     raw_write = stream.write
 
     class _RawStream:
-        # Harness replaces unencodable characters based on the stream encoding
+        # The harness uses this encoding to replace the characters that it cannot encode.
         encoding = getattr(stream, "encoding", None)
 
         @staticmethod
@@ -59,8 +58,8 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     harness, _ = create_formatter(format_name)
     harness.pipe(_RawStream())
 
-    # Install the console-log redirect before the worker starts, so print()
-    # inside test functions is captured from the very first event.
+    # Install the console-log redirection before the worker starts.
+    # Then the redirection captures each print() call of a test case.
     restore = _override_stdout(q)
     thread.start()
 
@@ -103,7 +102,6 @@ def _exit_code(result: dict, is_stop) -> int:
         return exit_codes.WAS_STOP
     if result.get("failed"):
         return exit_codes.FAIL
-    check_skipped = os.environ.get("TAPIFY_CHECK_SKIPPED", "0") != "0"
-    if check_skipped and result.get("skipped"):
+    if config.check_skipped() and result.get("skipped"):
         return exit_codes.SKIPPED
     return exit_codes.OK

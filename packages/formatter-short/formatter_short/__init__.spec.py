@@ -2,6 +2,7 @@ import io
 import re
 
 from tapify import test
+from tapify.formatter.event import FailEvent
 from tapify.supertape import create_test
 
 import formatter_short
@@ -40,14 +41,16 @@ def _(t):
 
 @test("formatter_short: custom output replaces yaml block")
 def _(t):
-    result = formatter_short.fail(
-        at="at a.py:1",
-        count=1,
-        message="boom",
-        operator="equal",
-        result=1,
-        expected=2,
-        output="      diff: |-",
+    result = formatter_short.create_formatter().fail(
+        FailEvent(
+            at="at a.py:1",
+            count=1,
+            message="boom",
+            operator="equal",
+            result=1,
+            expected=2,
+            output="      diff: |-",
+        )
     )
     expected = "\n".join(
         [

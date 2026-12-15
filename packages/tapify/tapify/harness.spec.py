@@ -5,12 +5,10 @@ from tapify.formatter.harness import Harness, create_harness
 
 
 class _Mod:
-    @staticmethod
-    def start(*, total, **_):
-        return f"start {total}\n"
+    def start(self, event):
+        return f"start {event.total}\n"
 
-    @staticmethod
-    def end(**_):
+    def end(self, event):
         return "end\n"
 
 
@@ -76,8 +74,7 @@ class _Cp1252Stream:
 @test("harness: falls back instead of crashing on unencodable output")
 def _(t):
     class _Emoji:
-        @staticmethod
-        def success(**_):
+        def success(self, event):
             return "\U0001f44c passed\n"
 
     stream = _Cp1252Stream()

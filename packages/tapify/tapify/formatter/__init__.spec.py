@@ -6,9 +6,8 @@ from tapify.formatter import create_formatter
 
 def _mod():
     class M:
-        @staticmethod
-        def start(*, total, **_):
-            return f"total={total}"
+        def start(self, event):
+            return f"total={event.total}"
 
     return M()
 
@@ -68,7 +67,7 @@ def _(t):
     orig = importlib.metadata.entry_points
     importlib.metadata.entry_points = lambda group=None: [FakeEP()]
     try:
-        harness, facade = cf("custom-fmt")
+        harness, _facade = cf("custom-fmt")
     finally:
         importlib.metadata.entry_points = orig
     t.ok(hasattr(harness, "write"))

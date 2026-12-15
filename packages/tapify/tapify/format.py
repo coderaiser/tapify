@@ -1,5 +1,6 @@
 import re
 
+from tapify.errors import AsyncWithoutAwaitError
 from tapify.stack import is_internal
 
 _FILE_RE = re.compile(r'File "([^"]+)", line (\d+)')
@@ -32,5 +33,5 @@ def parse_at(stack: str) -> str:
             continue
         return f"at {filename}:{lineno}"
     if len(lines) <= _REASON_USER:
-        raise RuntimeError(f"☝️ Looks like 'async' operator called without 'await': {stack}")
+        raise AsyncWithoutAwaitError(stack)
     return lines[_REASON_USER].strip()

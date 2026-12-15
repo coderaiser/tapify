@@ -1,7 +1,7 @@
 import asyncio
-import os
 from threading import Timer
 
+from tapify import config
 from tapify.maybe_once import maybe_once
 from tapify.run_tests import run_tests
 from tapify.test_case import TestCase
@@ -45,7 +45,7 @@ def create_emitter(*, loop_fn, **kwargs):
 @maybe_once
 def _default_loop(*, emit, tests):
     previous = [0]
-    ms = int(os.environ.get("TAPIFY_LOAD_LOOP_TIMEOUT", 5)) / 1000
+    ms = config.load_loop_timeout() / 1000
 
     def check():
         if previous[0] == len(tests):

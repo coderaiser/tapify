@@ -1,19 +1,13 @@
 import argparse
-import os
 import sys
 
-from tapify import exit_codes
+from tapify import config, exit_codes
 
 _VALID_FORMATS = ("tap", "fail", "short", "progress-bar", "json-lines", "json-lines-fail")
 
 
 def _default_format() -> str:
-    return "tap" if os.environ.get("CI") else "progress-bar"
-
-
-def _env_bool(name, default=True) -> bool:
-    v = os.environ.get(name)
-    return default if v is None else v != "0"
+    return "tap" if config.is_ci() else "progress-bar"
 
 
 def parse_args(argv=None):
@@ -26,16 +20,14 @@ def parse_args(argv=None):
         "-d",
         "--check-duplicates",
         action="store_true",
-        default=_env_bool("TAPIFY_CHECK_DUPLICATES"),
+        default=config.check_duplicates(),
     )
-    p.add_argument(
-        "-s", "--check-scopes", action="store_true", default=_env_bool("TAPIFY_CHECK_SCOPES")
-    )
+    p.add_argument("-s", "--check-scopes", action="store_true", default=config.check_scopes())
     p.add_argument(
         "-a",
         "--check-assertions-count",
         action="store_true",
-        default=_env_bool("TAPIFY_CHECK_ASSERTIONS_COUNT"),
+        default=config.check_assertions_count(),
     )
     p.add_argument("--worker", action="store_true", default=True)
     p.add_argument("--no-worker", action="store_false", dest="worker")

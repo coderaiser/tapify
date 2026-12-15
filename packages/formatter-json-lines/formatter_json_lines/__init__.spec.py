@@ -2,6 +2,7 @@ import io
 import json
 
 from tapify import test
+from tapify.formatter.event import CommentEvent, StartEvent, SuccessEvent
 from tapify.supertape import create_test
 
 import formatter_json_lines
@@ -75,9 +76,9 @@ def _(t):
 @test("formatter_json_lines: start and success produce nothing")
 def _(t):
     results = (
-        formatter_json_lines.start(total=1),
-        formatter_json_lines.success(count=1, message="x"),
-        formatter_json_lines.comment(message="hi"),
+        formatter_json_lines.create_formatter().start(StartEvent(total=1)),
+        formatter_json_lines.create_formatter().success(SuccessEvent(count=1, message="x")),
+        formatter_json_lines.create_formatter().comment(CommentEvent(message="hi")),
     )
     t.equal(results, (None, None, None))
     t.end()

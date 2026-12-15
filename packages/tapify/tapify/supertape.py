@@ -1,10 +1,10 @@
 import asyncio
 import io
-import os
 import sys
 from dataclasses import dataclass, field
 from functools import wraps
 
+from tapify import config
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
 from tapify.stack import get_at
@@ -21,7 +21,7 @@ class SupertapeState:
     options: dict = field(default_factory=_default_options)
 
     def reset(self) -> None:
-        """Clear the tests and the options of this state only."""
+        """Clear the test cases and the options of this state only."""
         self.tests.clear()
         self.options.clear()
         self.options.update(_default_options())
@@ -43,7 +43,7 @@ def get_tests(*, state: SupertapeState = _default_state) -> list[TestCase]:
 
 
 def reset(*, state: SupertapeState = _default_state) -> None:
-    """Clear registered tests and options of one state (used between spec runs)."""
+    """Clear the test cases and the options of one state. Spec files use it between runs."""
     state.reset()
 
 
@@ -62,7 +62,7 @@ def test(message: str, fn=None, *, state: SupertapeState = _default_state, **opt
                     "check_scopes": options.get("check_scopes", True),
                     "check_assertions_count": options.get("check_assertions_count", True),
                 },
-                timeout=options.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
+                timeout=options.get("timeout", config.timeout()),
             )
         )
         return fn
@@ -77,11 +77,12 @@ test.skip = lambda msg, fn=None, **o: test(msg, fn, skip=True, **o)
 
 
 def stub(overrides: dict):
-    """Decorator. The decorated fn receives a proxy of `t` whose operators
-    named in `overrides` are replaced. Each override receives the original
-    bound operator as its first argument.
+    """Return a decorator. The decorated function receives a proxy of `t`.
 
-    Usage:
+    The proxy replaces each operator that `overrides` names.
+    Each override receives the original operator as its first argument.
+
+    Example:
 
         @test.stub({'ok': lambda ok: ok(True)})
         def _(t):
@@ -137,22 +138,15 @@ def _create_extend(base_test):
 test.extend = _create_extend(test)
 
 
-def create_test(*, test_format="tap", formatter=None, stream=None):
+def _create_local_test(tests: list):
+    """Return a test function that registers the test cases in the given list.
+
+    The test function does not touch the default state.
     """
-    Returns (test_fn, stream, run).
-    Isolated: does not touch the default state.
-    Used by formatter spec tests.
-    stream is io.StringIO; run() is synchronous (calls asyncio.run).
-    """
-    local_tests = []
-    buf = stream or io.StringIO()
-    fmt_module = formatter or test_format
-    harness, facade = create_formatter(fmt_module)
-    harness.pipe(buf)
 
     def local_test(message, fn=None, **opts):
         def _reg(fn):
-            local_tests.append(
+            tests.append(
                 TestCase(
                     message=message,
                     fn=fn,
@@ -161,7 +155,7 @@ def create_test(*, test_format="tap", formatter=None, stream=None):
                     extensions=opts.get("extensions", {}),
                     at=get_at(),
                     validations=opts.get("validations", default_validations()),
-                    timeout=opts.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
+                    timeout=opts.get("timeout", config.timeout()),
                 )
             )
             return fn
@@ -172,49 +166,36 @@ def create_test(*, test_format="tap", formatter=None, stream=None):
 
     local_test.skip = lambda msg, fn=None, **o: local_test(msg, fn, skip=True, **o)
     local_test.only = lambda msg, fn=None, **o: local_test(msg, fn, only=True, **o)
+    local_test.extend = _create_extend(local_test)
+    return local_test
 
-    def _extend(base):
-        def extend(extensions: dict):
-            def _merge(o):
-                merged = dict(extensions)
-                merged.update(o.pop("extensions", {}))
-                o["extensions"] = merged
 
-            def extended(msg, fn=None, **o):
-                _merge(o)
-                return base(msg, fn, **o)
+def create_test(*, test_format="tap", formatter=None, stream=None):
+    """Return (test_fn, stream, run).
 
-            def skip(msg, fn=None, **o):
-                _merge(o)
-                return base(msg, fn, skip=True, **o)
-
-            def only(msg, fn=None, **o):
-                _merge(o)
-                return base(msg, fn, only=True, **o)
-
-            extended.skip = skip
-            extended.only = only
-            extended.extend = _extend(extended)
-            return extended
-
-        return extend
-
-    local_test.extend = _extend(local_test)
+    Isolated: do not touch the default state.
+    Formatter spec tests use it.
+    The stream is an io.StringIO. The run function is synchronous. It calls asyncio.run.
+    """
+    local_tests: list[TestCase] = []
+    buf = stream or io.StringIO()
+    harness, facade = create_formatter(formatter or test_format)
+    harness.pipe(buf)
 
     def run():
         asyncio.run(run_tests(local_tests, formatter=facade))
 
-    return local_test, buf, run
+    return _create_local_test(local_tests), buf, run
 
 
 def create_stream(*, state: SupertapeState = _default_state):
-    """Returns the harness for the current format (for CLI to pipe to stdout)."""
+    """Return the harness of the current format. The CLI pipes it to stdout."""
     harness, _ = create_formatter(state.options.get("format", "tap"))
     return harness
 
 
 def run(*, state: SupertapeState = _default_state):
-    """Run all registered tests of one state. Returns the result dict."""
+    """Run all test cases of one state. Return the result as a dict."""
     harness, facade = create_formatter(state.options.get("format", "tap"))
     quiet = state.options.get("quiet", False)
     stream = io.StringIO() if quiet else (state.options.get("stream") or sys.stdout)

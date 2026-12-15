@@ -1,6 +1,27 @@
-import os
+"""Draw a progress bar on stderr. Write the TAP text at the end.
+
+The bar follows the cli-progress library:
+
+- The bar fills the terminal width minus the width of the text.
+- The bar hides the cursor while it runs (hideCursor: true).
+- The bar clears the line at the end (clearOnComplete: true).
+- The text shows a red count of failed assertions. It shows 👌 when the test case passes.
+"""
+
 import shutil
 import sys
+import unicodedata
+
+from tapify import config
+from tapify.formatter.event import (
+    CommentEvent,
+    EndEvent,
+    FailEvent,
+    StartEvent,
+    SuccessEvent,
+    TestEndEvent,
+    TestEvent,
+)
 
 _last_render_box: list = []
 
@@ -12,7 +33,7 @@ def _last_render() -> list:
 
 
 def bar_color_red(count: int) -> str:
-    """red(failed) like chalk.red in supertape's formatErrorsCount."""
+    """Return the count in red. Return the plain count when stderr is not a terminal."""
     if sys.stderr.isatty():
         return f"\x1b[31m{count}\x1b[39m"
     return str(count)
@@ -28,9 +49,9 @@ def _devnull() -> object:
 
 
 def _get_stream(total=None) -> object:
-    is_enough = (total or 0) >= int(os.environ.get("TAPIFY_PROGRESS_BAR_MIN", 100))
-    force = os.environ.get("TAPIFY_PROGRESS_BAR")
-    is_ci = bool(os.environ.get("CI"))
+    is_enough = (total or 0) >= config.progress_bar_min()
+    force = config.progress_bar_force()
+    is_ci = config.is_ci()
 
     if force == "0":
         return _devnull()
@@ -42,7 +63,7 @@ def _get_stream(total=None) -> object:
 
 
 def _format_ok() -> str:
-    emulator = os.environ.get("TERMINAL_EMULATOR", "")
+    emulator = config.terminal_emulator()
     spaces = " " if "JetBrains" in emulator else ""
     return f"# ✅{spaces} ok"
 
@@ -67,14 +88,12 @@ def _color_fn(color: str):
 
 
 def _visible_len(s: str) -> int:
-    """Display width of s — wide/emoji chars take 2 terminal columns."""
-    import unicodedata
-
-    return sum(2 if unicodedata.east_asian_width(c) in "WF" or ord(c) > 0xFFFF else 1 for c in s)
+    """Return the display width of the text. A wide character or an emoji takes 2 columns."""
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" or ord(c) > _MAX_BMP else 1 for c in s)
 
 
 def _truncate(s: str, limit: int) -> str:
-    """Trim s so its display width fits limit, marking cuts with an ellipsis."""
+    """Cut the text to fit the limit. Mark the cut with an ellipsis."""
     if limit <= 0:
         return ""
     out = ""
@@ -86,6 +105,7 @@ def _truncate(s: str, limit: int) -> str:
 
 
 _MIN_BAR = 10
+_MAX_BMP = 0xFFFF
 
 
 def _render_bar(count, done, color, test="", failed=0) -> str:
@@ -94,14 +114,12 @@ def _render_bar(count, done, color, test="", failed=0) -> str:
     count = max(int(count or 0), 1)
     done = min(max(int(done or 0), 0), count)
     percent = int(done * 100 / count)
-    # cliProgress: bar fills the terminal minus the rendered payload;
-    # failed shows a red error count, 👌 when the current test passes
     failed_part = bar_color_red(failed) if failed else OK
     prefix = f"{percent}% | {failed_part} | {done}/{count} | "
     bar_width = max(width - _visible_len(prefix) - _visible_len(test) - 2, _MIN_BAR)
     if _visible_len(prefix) + _visible_len(test) + bar_width + 2 > width:
-        # long test name would overflow a single row — truncate it so every
-        # redraw stays on one line instead of wrapping
+        # A long test name does not fit in one row. Cut it.
+        # Then each redraw stays in one line.
         allowed = width - _visible_len(prefix) - bar_width - 3
         test = _truncate(test, allowed)
         bar_width = max(width - _visible_len(prefix) - _visible_len(test) - 2, _MIN_BAR)
@@ -110,115 +128,99 @@ def _render_bar(count, done, color, test="", failed=0) -> str:
     return f"{bar} {prefix}{test}"
 
 
-def create_formatter(color=None):
-    """createFormatter() protocol — returns an object with formatter hooks."""
-    color = color or os.environ.get("TAPIFY_PROGRESS_BAR_COLOR", "#f9d472")
-    total_box: list = [0]
-    store: list = [""]
-    lines: list = []
-    current_test: list = [""]
-    done: list = [0]
-    fails: list = [0]
+class ProgressBarFormatter:
+    """Draw a progress bar and write the TAP text at the end.
 
-    class _Formatter:
-        @staticmethod
-        def start(*, total=0, **_):
-            total_box[0] = total
-            done[0] = 0
-            fails[0] = 0
-            lines.clear()
-            _last_render_box.clear()
-            lines.append("TAP version 13")
-            # cli-progress hideCursor: true — hide cursor on the bar stream
-            stream = _get_stream(total)
-            if hasattr(stream, "isatty") and stream.isatty():
-                stream.write("\x1b[?25l")
-                stream.flush()
-            return None
+    Each instance keeps its own state.
+    """
 
-        @staticmethod
-        def test(*, test="", **_):
-            store[0] = f"# {test}"
-            current_test[0] = test
-            fails[0] = 0
-            return None
+    def __init__(self, color: str | None = None):
+        self._color = color or config.progress_bar_color()
+        self._total = 0
+        self._store = ""
+        self._lines: list[str] = []
+        self._current_test = ""
+        self._done = 0
+        self._fails = 0
 
-        @staticmethod
-        def test_end(*, count=0, total=0, **_):
-            del count
-            done[0] += 1
-            total = total or total_box[0]
-            stream = _get_stream(total)
-            rendered = _render_bar(total, done[0], color, current_test[0], fails[0])
-            _last_render_box.append(rendered)
-            stream.write("\r" + rendered)
-            return None
+    def start(self, event: StartEvent, /) -> None:
+        self._total = event.total
+        self._done = 0
+        self._fails = 0
+        self._lines.clear()
+        _last_render_box.clear()
+        self._lines.append("TAP version 13")
+        stream = _get_stream(event.total)
+        if hasattr(stream, "isatty") and stream.isatty():
+            stream.write("\x1b[?25l")
+            stream.flush()
 
-        @staticmethod
-        def comment(*, message="", **_):
-            lines.append(f"# {message}")
-            return None
+    def test(self, event: TestEvent, /) -> None:
+        self._store = f"# {event.test}"
+        self._current_test = event.test
+        self._fails = 0
 
-        @staticmethod
-        def fail(
-            *,
-            at="",
-            count=0,
-            message="",
-            operator="",
-            result=None,
-            expected=None,
-            output="",
-            error_stack="",
-            **_,
-        ):
-            show_stack = os.environ.get("TAPIFY_PROGRESS_BAR_STACK", "1") != "0"
-            out = [
-                "",
-                store[0],
-                f"❌ not ok {count} {message}",
-                "  ---",
-                f"    operator: {operator}",
+    def test_end(self, event: TestEndEvent, /) -> None:
+        self._done += 1
+        total = event.total or self._total
+        stream = _get_stream(total)
+        rendered = _render_bar(total, self._done, self._color, self._current_test, self._fails)
+        _last_render_box.append(rendered)
+        stream.write("\r" + rendered)
+
+    def success(self, _event: SuccessEvent, /) -> None:
+        return None
+
+    def comment(self, event: CommentEvent, /) -> None:
+        self._lines.append(f"# {event.message}")
+
+    def fail(self, event: FailEvent, /) -> None:
+        out = [
+            "",
+            self._store,
+            f"❌ not ok {event.count} {event.message}",
+            "  ---",
+            f"    operator: {event.operator}",
+        ]
+        self._fails += 1
+        if event.output:
+            out.append(event.output)
+        else:
+            out += [
+                "    expected: |-",
+                f"      {event.expected}",
+                "    result: |-",
+                f"      {event.result}",
             ]
-            fails[0] += 1
-            if output:
-                out.append(output)
-            else:
-                out += [
-                    "    expected: |-",
-                    f"      {expected}",
-                    "    result: |-",
-                    f"      {result}",
-                ]
-            out += [f"    {at}"]
-            if show_stack:
-                out += ["    stack: |-", error_stack]
-            out += ["  ...", ""]
-            lines.append("\n".join(out))
-            return None
+        out.append(f"    {event.at}")
+        if config.progress_bar_stack():
+            out += ["    stack: |-", event.error_stack]
+        out += ["  ...", ""]
+        self._lines.append("\n".join(out))
 
-        @staticmethod
-        def end(*, count=0, passed=0, failed=0, skipped=0, **_) -> str:
-            stream = _get_stream(total_box[0])
-            # Mirror cli-progress clearOnComplete: true + hideCursor: true:
-            # \r → column 0, \x1b[2K → erase entire line, \x1b[?25h → show cursor
-            if hasattr(stream, "isatty") and stream.isatty():
-                stream.write("\r\x1b[2K\x1b[?25h")
-                stream.flush()
-            lines.append("")
-            lines.append(f"1..{count}")
-            lines.append(f"# tests {count}")
-            lines.append(f"# pass {passed}")
-            if skipped:
-                lines.append(f"# ⚠️ skip {skipped}")
-            lines.append("")
-            if failed:
-                lines.append(f"# ❌ fail {failed}")
-            else:
-                lines.append(_format_ok())
-            lines.extend(["", ""])
-            result = "\r" + "\n".join(lines)
-            lines.clear()
-            return result
+    def end(self, event: EndEvent, /) -> str:
+        stream = _get_stream(self._total)
+        # "\r" moves to column 0. "\x1b[2K" erases the line. "\x1b[?25h" shows the cursor.
+        if hasattr(stream, "isatty") and stream.isatty():
+            stream.write("\r\x1b[2K\x1b[?25h")
+            stream.flush()
+        self._lines.append("")
+        self._lines.append(f"1..{event.count}")
+        self._lines.append(f"# tests {event.count}")
+        self._lines.append(f"# pass {event.passed}")
+        if event.skipped:
+            self._lines.append(f"# ⚠️ skip {event.skipped}")
+        self._lines.append("")
+        if event.failed:
+            self._lines.append(f"# ❌ fail {event.failed}")
+        else:
+            self._lines.append(_format_ok())
+        self._lines.extend(["", ""])
+        result = "\r" + "\n".join(self._lines)
+        self._lines.clear()
+        return result
 
-    return _Formatter()
+
+def create_formatter(color: str | None = None) -> ProgressBarFormatter:
+    """Return a new formatter. Each formatter has its own state."""
+    return ProgressBarFormatter(color)

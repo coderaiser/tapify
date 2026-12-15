@@ -1,24 +1,14 @@
-from formatter_tap import comment, end, start, success, test, test_end  # noqa: F401
+"""Format the events as TAP. Omit the stack of a failed assertion."""
 
-__all__ = ["start", "comment", "end", "test", "success", "test_end", "fail"]
+from formatter_tap import TapFormatter, format_fail
+from tapify.formatter.event import FailEvent
 
 
-def fail(
-    *,
-    at="",
-    count=0,
-    message="",
-    operator="",
-    result=None,
-    expected=None,
-    output="",
-    **_,
-) -> str:
-    """Same as formatter_tap.fail but omits the `stack: |-` block."""
-    out = [f"not ok {count} {message}", "  ---", f"    operator: {operator}"]
-    if output:
-        out.append(output)
-    else:
-        out += ["    expected: |-", f"      {expected}", "    result: |-", f"      {result}"]
-    out += [f"    {at}", "  ...", ""]
-    return "\n".join(out) + "\n"
+class ShortFormatter(TapFormatter):
+    def fail(self, event: FailEvent, /) -> str:
+        return format_fail(event, with_stack=False)
+
+
+def create_formatter(**_) -> ShortFormatter:
+    """Return a new formatter."""
+    return ShortFormatter()

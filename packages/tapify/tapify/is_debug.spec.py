@@ -7,7 +7,7 @@ from tapify.is_debug import is_debug
 @test("is_debug: false for regular argv")
 def _(t):
     orig = sys.orig_argv
-    sys.orig_argv = [_orig for _orig in ["python", "-m", "tapify"]]
+    sys.orig_argv = ["python", "-m", "tapify"]
     result = is_debug()
     sys.orig_argv = orig
     t.not_ok(result)

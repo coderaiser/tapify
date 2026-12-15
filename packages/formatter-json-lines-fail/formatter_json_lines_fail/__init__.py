@@ -1,88 +1,80 @@
+"""Format the events as JSON lines. Write only the failed test cases and the summary."""
+
 import json
+
+from tapify.formatter.event import (
+    CommentEvent,
+    EndEvent,
+    FailEvent,
+    StartEvent,
+    SuccessEvent,
+    TestEndEvent,
+    TestEvent,
+)
 
 
 def _j(obj) -> str:
     return json.dumps(obj, default=str) + "\n"
 
 
-class _JsonLinesFail:
-    """Formatter instance with isolated state (createFormatter protocol).
+class JsonLinesFailFormatter:
+    """Keep the lines and the current test case in this instance only.
 
-    Like formatter-json-lines, but successful ``test_end`` lines are
-    suppressed (SUPERTAPE_JSON_LINES_FAIL behaviour) — only fail lines and
-    the final summary line are emitted.
+    Write no line for a passed test case.
     """
 
     def __init__(self):
         self._lines: list = []
         self._current = ""
 
-    def start(self, **_):
+    def start(self, _event: StartEvent, /) -> None:
         return None
 
-    def success(self, **_):
+    def success(self, _event: SuccessEvent, /) -> None:
         return None
 
-    def comment(self, **_):
+    def comment(self, _event: CommentEvent, /) -> None:
         return None
 
-    def test(self, *, test, **_) -> None:
-        self._current = test
+    def test(self, event: TestEvent, /) -> None:
+        self._current = event.test
+
+    def test_end(self, _event: TestEndEvent, /) -> None:
         return None
 
-    def test_end(self, *, count=0, total=0, failed=0, test="", **_) -> None:
-        del count, total, failed, test
-        return None
-
-    def fail(
-        self,
-        *,
-        at="",
-        count=0,
-        message="",
-        operator="",
-        result=None,
-        expected=None,
-        output="",
-        error_stack="",
-        **_,
-    ) -> None:
+    def fail(self, event: FailEvent, /) -> None:
         self._lines.append(
             _j(
                 {
                     "test": self._current,
-                    "at": at,
-                    "count": count,
-                    "message": message,
-                    "operator": operator,
-                    "result": result,
-                    "expected": expected,
-                    "errorStack": error_stack,
-                    "output": output,
+                    "at": event.at,
+                    "count": event.count,
+                    "message": event.message,
+                    "operator": event.operator,
+                    "result": event.result,
+                    "expected": event.expected,
+                    "errorStack": event.error_stack,
+                    "output": event.output,
                 }
             )
         )
-        return None
 
-    def end(self, *, count=0, passed=0, failed=0, skipped=0, **_) -> str:
-        summary = {"count": count, "passed": passed, "failed": failed, "skipped": skipped}
-        self._lines.append(_j(summary))
+    def end(self, event: EndEvent, /) -> str:
+        self._lines.append(
+            _j(
+                {
+                    "count": event.count,
+                    "passed": event.passed,
+                    "failed": event.failed,
+                    "skipped": event.skipped,
+                }
+            )
+        )
         result = "".join(self._lines)
         self._lines.clear()
         return result
 
 
-def create_formatter(**_):
-    """Returns a fresh formatter instance with isolated state."""
-    return _JsonLinesFail()
-
-
-_default = _JsonLinesFail()
-
-start = _default.start
-success = _default.success
-comment = _default.comment
-test = _default.test
-test_end = _default.test_end
-fail = _default.fail
-end = _default.end
+def create_formatter(**_) -> JsonLinesFailFormatter:
+    """Return a new formatter."""
+    return JsonLinesFailFormatter()

@@ -3,6 +3,7 @@ import json
 import os
 
 from tapify import test
+from tapify.formatter.event import CommentEvent, StartEvent, SuccessEvent, TestEndEvent
 
 import formatter_json_lines_fail
 
@@ -76,10 +77,10 @@ def _(t):
 def _(t):
     fmt = formatter_json_lines_fail.create_formatter()
     results = (
-        fmt.start(total=1),
-        fmt.success(count=1),
-        fmt.comment(message="hi"),
-        fmt.test_end(count=1, total=1, failed=0, test="x"),
+        fmt.start(StartEvent(total=1)),
+        fmt.success(SuccessEvent(count=1)),
+        fmt.comment(CommentEvent(message="hi")),
+        fmt.test_end(TestEndEvent(count=1, total=1, failed=0, test="x")),
     )
     t.equal(results, (None, None, None, None))
     t.end()
@@ -118,7 +119,9 @@ def _(t):
 def _(t):
     os.environ["TAPIFY_JSON_LINES_FAIL"] = "1"
     try:
-        out = formatter_json_lines_fail.test_end(count=1, total=1, failed=0, test="x")
+        out = formatter_json_lines_fail.create_formatter().test_end(
+            TestEndEvent(count=1, total=1, failed=0, test="x")
+        )
     finally:
         os.environ.pop("TAPIFY_JSON_LINES_FAIL", None)
     t.equal(out, None)

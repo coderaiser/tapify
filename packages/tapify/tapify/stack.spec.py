@@ -1,6 +1,6 @@
-import os
 import re
 import traceback
+from pathlib import Path
 from unittest import mock
 
 from tapify import test
@@ -40,8 +40,8 @@ def _(t):
 @test("stack: get_stack starts at a user file")
 def _(t):
     stack = get_stack()
-    first_file = [line for line in stack.splitlines() if 'File "' in line][0]
-    t.match(first_file, rf"{re.escape(os.path.basename(__file__.removesuffix('.spec.py')))}")
+    first_file = next(line for line in stack.splitlines() if 'File "' in line)
+    t.match(first_file, rf"{re.escape(Path(__file__.removesuffix('.spec.py')).name)}")
     t.end()
 
 
