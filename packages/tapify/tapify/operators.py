@@ -6,6 +6,7 @@ from deepdiff import DeepDiff
 
 from tapify.diff import diff as _diff
 from tapify.format import format_output
+from tapify.runner_state import RunnerState
 from tapify.stack import filter_frames, get_at, get_stack, is_internal
 
 
@@ -135,18 +136,17 @@ _OPERATORS: dict[str, Callable[..., dict | None]] = {
 }
 
 
-def _run(name, runner_state, test_state):
-
-    runner_state["inc_count"]()
-    count = runner_state["count"]()
-    fmt = runner_state["formatter"]
+def _run(name: str, state: RunnerState, test_state: dict) -> None:
+    state.counts.inc_count()
+    count = state.counts.count
+    fmt = state.formatter
 
     if test_state.get("is"):
-        runner_state["inc_passed"]()
+        state.counts.inc_passed()
         fmt.emit("success", {"count": count, "message": test_state["message"]})
         return
 
-    runner_state["inc_failed"]()
+    state.counts.inc_failed()
     error_stack = test_state.get("stack") or get_stack()
     fmt.emit(
         "fail",
@@ -164,14 +164,14 @@ def _run(name, runner_state, test_state):
 
 
 class _Operators:
-    def __init__(self, runner_state, extensions):
-        self._state = runner_state
+    def __init__(self, state: RunnerState, extensions):
+        self._state = state
         self.comment = self._make_comment()
         for name, pure_fn in _OPERATORS.items():
-            setattr(self, name, _make_operator(name, pure_fn, runner_state))
+            setattr(self, name, _make_operator(name, pure_fn, state))
         for name, factory in (extensions or {}).items():
             ext_fn = factory(_OPERATORS)
-            setattr(self, name, _make_operator(name, ext_fn, runner_state, external=True))
+            setattr(self, name, _make_operator(name, ext_fn, state, external=True))
 
     def __getattr__(self, name: str):
         """Satisfy the type checker: every real attribute is set in `__init__`.
@@ -186,34 +186,33 @@ class _Operators:
         def comment(message: str) -> None:
             for line in message.splitlines():
                 stripped = line.strip().lstrip("#").strip()
-                state["formatter"].emit("comment", {"message": stripped})
+                state.formatter.emit("comment", {"message": stripped})
 
         return comment
 
 
-def _make_operator(name, pure_fn, runner_state, external=False):
+def _make_operator(name, pure_fn, state: RunnerState, external=False):
     def wrapper(*args, **kwargs):
-        if runner_state["closed"][0]:
+        if state.closed:
             return
-        is_ended = runner_state["is_ended"]
 
         if name == "end":
-            if is_ended[0]:
+            if state.is_ended:
                 _run(
                     "fail",
-                    runner_state,
+                    state,
                     fail(Exception("Cannot use a couple 't.end()' operators in one test")),
                 )
                 return
-            is_ended[0] = True
+            state.is_ended = True
             return  # end() does NOT count as an assertion
 
-        runner_state["inc_assertions_count"]()
+        state.assertions_count += 1
 
-        if is_ended[0]:
+        if state.is_ended:
             _run(
                 "fail",
-                runner_state,
+                state,
                 fail(Exception("Cannot run assertions after 't.end()' called")),
             )
             return
@@ -221,19 +220,19 @@ def _make_operator(name, pure_fn, runner_state, external=False):
         if external:
             test_state = pure_fn(*args, **kwargs)
             if isinstance(test_state, dict) and "is" in test_state:
-                _run(name, runner_state, test_state)
+                _run(name, state, test_state)
             return
 
         test_state = pure_fn(*args, **kwargs)
 
         if test_state is None:
-            _run("fail", runner_state, fail(Exception("☝️ Looks like operator returns nothing")))
+            _run("fail", state, fail(Exception("☝️ Looks like operator returns nothing")))
             return
 
-        _run(name, runner_state, test_state)
+        _run(name, state, test_state)
 
     return wrapper
 
 
-def init_operators(runner_state, extensions=None) -> _Operators:
-    return _Operators(runner_state, extensions)
+def init_operators(state: RunnerState, extensions=None) -> _Operators:
+    return _Operators(state, extensions)

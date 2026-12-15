@@ -15,6 +15,7 @@ from tapify.formatter.event import EndEvent, FailEvent, StartEvent, TestEvent
 from tapify.formatter.harness import Harness
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
 from tapify.operators import end as op_end
+from tapify.runner_state import RunnerState
 from tapify.test_case import TestCase
 from tapify.validator import (
     create_validator,
@@ -148,17 +149,7 @@ def _(t):
         def emit(self, event, data=None, **kw):
             events.append((event, data or kw))
 
-    state = {
-        "formatter": Fmt(),
-        "count": lambda: 0,
-        "inc_count": lambda: None,
-        "inc_passed": lambda: None,
-        "inc_failed": lambda: None,
-        "is_ended": [False],
-        "closed": [False],
-        "assertions_count": lambda: 0,
-        "inc_assertions_count": lambda: None,
-    }
+    state = RunnerState(formatter=Fmt())
     orig = _OPERATORS["ok"]
     _OPERATORS["ok"] = lambda *a, **kw: None
     try:

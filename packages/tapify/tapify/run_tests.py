@@ -2,11 +2,11 @@ import asyncio
 import contextlib
 import inspect
 import threading
-from dataclasses import dataclass
 
 from tapify import config
 from tapify.is_debug import is_debug
 from tapify.operators import init_operators
+from tapify.runner_state import Counts, RunnerState
 from tapify.validator import create_validator
 
 
@@ -22,26 +22,8 @@ async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
     return await _run_list(active, skipped=skipped, formatter=formatter, is_stop=is_stop)
 
 
-@dataclass(slots=True)
-class _Counts:
-    """Count the test cases of one run."""
-
-    count: int = 0
-    failed: int = 0
-    passed: int = 0
-
-    def inc_count(self) -> None:
-        self.count += 1
-
-    def inc_failed(self) -> None:
-        self.failed += 1
-
-    def inc_passed(self) -> None:
-        self.passed += 1
-
-
 async def _run_list(tests, *, skipped, formatter, is_stop):
-    counts = _Counts()
+    counts = Counts()
     total = len(tests)
 
     formatter.emit("start", {"total": total})
@@ -77,23 +59,9 @@ async def _run_one(test_def, *, formatter, counts, total, validate):
 
     formatter.emit("test", {"test": message})
 
-    assertions_count = [0]
-    is_ended = [False]
-    closed = [False]
+    state = RunnerState(formatter=formatter, counts=counts)
 
-    runner_state = {
-        "formatter": formatter,
-        "count": lambda: counts.count,
-        "inc_count": counts.inc_count,
-        "inc_passed": counts.inc_passed,
-        "inc_failed": counts.inc_failed,
-        "is_ended": is_ended,
-        "closed": closed,
-        "assertions_count": lambda: assertions_count[0],
-        "inc_assertions_count": lambda: assertions_count.__setitem__(0, assertions_count[0] + 1),
-    }
-
-    t = init_operators(runner_state, extensions=test_def.extensions)
+    t = init_operators(state, extensions=test_def.extensions)
 
     timed_out = False
     error = None
@@ -111,15 +79,15 @@ async def _run_one(test_def, *, formatter, counts, total, validate):
     if timed_out:
         t.fail(Exception(f"Timed out after {timeout_ms}ms"))
         t.end()
-        closed[0] = True
+        state.closed = True
     elif error is not None:
         t.fail(error)
         t.end()
 
-    is_ended[0] = False  # reset — validator runs after
+    state.is_ended = False  # reset — validator runs after
 
     if not timed_out and error is None:
-        result = validate(message, assertions_count=assertions_count[0])
+        result = validate(message, assertions_count=state.assertions_count)
         if result:
             msg, at = result
             t.fail(Exception(msg), at)

@@ -1,6 +1,7 @@
 from tapify import test
 from tapify.operators import deep_equal, equal, init_operators, match, not_match, not_ok, ok
 from tapify.operators import fail as op_fail
+from tapify.runner_state import RunnerState
 
 
 @test("operators: ok: truthy passes")
@@ -140,30 +141,12 @@ def _(t):
 
 def _state():
     events = []
-    count = [0]
-    passed = [0]
-    failed = [0]
-    assertions = [0]
-    is_ended = [False]
 
     class Fmt:
         def emit(self, event, data=None, **kw):
             events.append((event, data or kw))
 
-    return (
-        {
-            "formatter": Fmt(),
-            "count": lambda: count[0],
-            "inc_count": lambda: count.__setitem__(0, count[0] + 1),
-            "inc_passed": lambda: passed.__setitem__(0, passed[0] + 1),
-            "inc_failed": lambda: failed.__setitem__(0, failed[0] + 1),
-            "is_ended": is_ended,
-            "closed": [False],
-            "assertions_count": lambda: assertions[0],
-            "inc_assertions_count": lambda: assertions.__setitem__(0, assertions[0] + 1),
-        },
-        events,
-    )
+    return RunnerState(formatter=Fmt()), events
 
 
 @test("operators: success emits success event")
@@ -253,7 +236,7 @@ def _(t):
 @test("operators: closed state short-circuits operator calls")
 def _(t):
     state, events = _state()
-    state["closed"] = [True]
+    state.closed = True
     ops = init_operators(state)
     ops.ok(True)
     ops.end()
