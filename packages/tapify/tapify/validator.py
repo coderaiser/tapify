@@ -2,35 +2,29 @@ import re
 from dataclasses import dataclass, field
 
 from tapify.errors import MessageNotFoundError
+from tapify.test_case import Validations, default_validations
 
 _DUPLICATE_COUNT = 2
 _SCOPE_RE = re.compile(r"^[\w\-/\d\s]+:.*")
-
-_VALIDATIONS_DEFAULTS: dict = {
-    "check_duplicates": True,
-    "check_scopes": True,
-    "check_assertions_count": True,
-}
 
 
 @dataclass(slots=True)
 class ValidatorState:
     processed: set[str] = field(default_factory=set)
-    validations: dict = field(default_factory=lambda: dict(_VALIDATIONS_DEFAULTS))
+    validations: Validations = field(default_factory=default_validations)
 
 
 _default_state = ValidatorState()
 
 
-def set_validations(v: dict, *, state: ValidatorState = _default_state):
+def set_validations(v: Validations, *, state: ValidatorState = _default_state):
     """Update the validations. The CLI calls it after it parses the arguments."""
     state.validations.update(v)
 
 
 def reset_validations(*, state: ValidatorState = _default_state):
     """Restore the default validations of one state. Spec files use it between test cases."""
-    state.validations.clear()
-    state.validations.update(_VALIDATIONS_DEFAULTS)
+    state.validations = default_validations()
 
 
 def create_validator(*, tests: list, state: ValidatorState = _default_state):

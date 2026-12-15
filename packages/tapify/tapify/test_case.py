@@ -1,9 +1,17 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 
 
-def default_validations() -> dict[str, bool]:
+class Validations(TypedDict, total=False):
+    """Name the checks that the validator can run."""
+
+    check_duplicates: bool
+    check_scopes: bool
+    check_assertions_count: bool
+
+
+def default_validations() -> Validations:
     return {
         "check_duplicates": True,
         "check_scopes": True,
@@ -19,5 +27,5 @@ class TestCase:
     only: bool = False
     extensions: dict = field(default_factory=dict)
     at: str = ""
-    validations: dict = field(default_factory=default_validations)
+    validations: Validations = field(default_factory=default_validations)
     timeout: int | None = None

@@ -268,14 +268,13 @@ def _(t):
 def _isolated_state():
     """Keep the tests and the options of the default state out of the running suite."""
     state = supertape._default_state
-    saved_tests, saved_options = state.tests, dict(state.options)
+    saved_tests, saved_options = state.tests, state.options.copy()
     state.tests = []
     try:
         yield state
     finally:
         state.tests = saved_tests
-        state.options.clear()
-        state.options.update(saved_options)
+        state.options = saved_options
         reset_validations()
 
 

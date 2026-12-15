@@ -1,6 +1,7 @@
 import re
 import traceback
 from collections.abc import Callable
+from typing import Any, TypedDict
 
 from deepdiff import DeepDiff
 
@@ -8,6 +9,21 @@ from tapify.diff import diff as _diff
 from tapify.format import format_output
 from tapify.runner_state import RunnerState
 from tapify.stack import filter_frames, get_at, get_stack, is_internal
+
+OperatorResult = TypedDict(
+    "OperatorResult",
+    {
+        "is": bool,
+        "message": str | BaseException,
+        "result": Any,
+        "expected": Any,
+        "output": str,
+        "stack": str,
+        "at": str,
+    },
+    total=False,
+)
+"""Name the keys that an operator returns. The key `is` is a keyword: use the functional syntax."""
 
 
 def _deep_is(result, expected) -> bool:
@@ -22,15 +38,15 @@ def _deep_is(result, expected) -> bool:
     )
 
 
-def ok(result, message="should be truthy") -> dict:
+def ok(result, message="should be truthy") -> OperatorResult:
     return {"is": bool(result), "expected": True, "result": result, "message": message}
 
 
-def not_ok(result, message="should be falsy") -> dict:
+def not_ok(result, message="should be falsy") -> OperatorResult:
     return {"is": not result, "expected": False, "result": result, "message": message}
 
 
-def equal(result, expected, message="should equal") -> dict:
+def equal(result, expected, message="should equal") -> OperatorResult:
     is_eq = result == expected and type(result) is type(expected)
     output = (
         "" if is_eq else (_diff(expected, result) or "    result: values not equal, but deepEqual")
@@ -44,7 +60,7 @@ def equal(result, expected, message="should equal") -> dict:
     }
 
 
-def not_equal(result, expected, message="should not equal") -> dict:
+def not_equal(result, expected, message="should not equal") -> OperatorResult:
     is_eq = result == expected and type(result) is type(expected)
     output = (
         ""
@@ -60,7 +76,7 @@ def not_equal(result, expected, message="should not equal") -> dict:
     }
 
 
-def deep_equal(result, expected, message="should deep equal") -> dict:
+def deep_equal(result, expected, message="should deep equal") -> OperatorResult:
     is_eq = _deep_is(result, expected)
     output = "" if is_eq else _diff(expected, result)
     return {
@@ -72,7 +88,7 @@ def deep_equal(result, expected, message="should deep equal") -> dict:
     }
 
 
-def not_deep_equal(result, expected, message="should not deep equal") -> dict:
+def not_deep_equal(result, expected, message="should not deep equal") -> OperatorResult:
     is_eq = _deep_is(result, expected)
     output = "" if not is_eq else _diff(expected, result)
     return {
@@ -84,11 +100,11 @@ def not_deep_equal(result, expected, message="should not deep equal") -> dict:
     }
 
 
-def pass_(message="(unnamed assert)") -> dict:
+def pass_(message="(unnamed assert)") -> OperatorResult:
     return {"is": True, "output": "", "message": message}
 
 
-def fail(error, at="") -> dict:
+def fail(error, at="") -> OperatorResult:
 
     frames = traceback.extract_tb(getattr(error, "__traceback__", None))
     kept = [frame for frame in frames if not is_internal(frame.filename)]
@@ -96,7 +112,7 @@ def fail(error, at="") -> dict:
     return {"is": False, "stack": stack, "output": "", "message": error, "at": at}
 
 
-def match(result, pattern, message="should match") -> dict:
+def match(result, pattern, message="should match") -> OperatorResult:
     if not pattern or (not isinstance(pattern, (str, re.Pattern))):
         return fail(TypeError("pattern should be a str or re.Pattern"))
     try:
@@ -111,16 +127,16 @@ def match(result, pattern, message="should match") -> dict:
     }
 
 
-def not_match(result, pattern, message="should not match") -> dict:
+def not_match(result, pattern, message="should not match") -> OperatorResult:
     state = match(result, pattern, message)
     return {**state, "is": not state["is"]}
 
 
-def end() -> dict:
+def end() -> OperatorResult:
     return {}  # special-cased; never reaches _run()
 
 
-_OPERATORS: dict[str, Callable[..., dict | None]] = {
+_OPERATORS: dict[str, Callable[..., OperatorResult | None]] = {
     "ok": ok,
     "not_ok": not_ok,
     "equal": equal,
@@ -136,7 +152,7 @@ _OPERATORS: dict[str, Callable[..., dict | None]] = {
 }
 
 
-def _run(name: str, state: RunnerState, test_state: dict) -> None:
+def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
     state.counts.inc_count()
     count = state.counts.count
     fmt = state.formatter

@@ -1,7 +1,15 @@
 import io
 
 from tapify import supertape, test
-from tapify.supertape import SupertapeState, create_stream, create_test, init, stub
+from tapify.supertape import (
+    Options,
+    SupertapeState,
+    _default_options,
+    create_stream,
+    create_test,
+    init,
+    stub,
+)
 
 
 @test("supertape: init stores options")
@@ -289,4 +297,10 @@ def _(t):
     local_test = supertape._create_local_test(cases)
     local_test.extend({"pos": lambda ops: ops["ok"]})("scope: extended")(lambda t2: None)
     t.equal([case.message for case in cases], ["scope: extended"])
+    t.end()
+
+
+@test("supertape: default options have only keys of Options")
+def _(t):
+    t.deep_equal(set(_default_options()) - set(Options.__annotations__), set())
     t.end()

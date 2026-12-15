@@ -3,6 +3,7 @@ import io
 import sys
 from dataclasses import dataclass, field
 from functools import wraps
+from typing import TextIO, TypedDict
 
 from tapify import config
 from tapify.formatter import create_formatter
@@ -11,31 +12,42 @@ from tapify.stack import get_at
 from tapify.test_case import TestCase, default_validations
 
 
-def _default_options() -> dict:
+class Options(TypedDict, total=False):
+    """Name the options of a state. The CLI sets them with `init`."""
+
+    format: str
+    run: bool
+    quiet: bool
+    stream: TextIO
+    check_duplicates: bool
+    check_scopes: bool
+    check_assertions_count: bool
+
+
+def _default_options() -> Options:
     return {"format": "tap"}
 
 
 @dataclass(slots=True)
 class SupertapeState:
     tests: list[TestCase] = field(default_factory=list)
-    options: dict = field(default_factory=_default_options)
+    options: Options = field(default_factory=_default_options)
 
     def reset(self) -> None:
         """Clear the test cases and the options of this state only."""
         self.tests.clear()
-        self.options.clear()
-        self.options.update(_default_options())
+        self.options = _default_options()
 
 
 _default_state = SupertapeState()
 
 
-def init(options: dict, *, state: SupertapeState = _default_state):
+def init(options: Options, *, state: SupertapeState = _default_state):
     state.options.update(options)
 
 
-def get_options(*, state: SupertapeState = _default_state) -> dict:
-    return dict(state.options)
+def get_options(*, state: SupertapeState = _default_state) -> Options:
+    return state.options.copy()
 
 
 def get_tests(*, state: SupertapeState = _default_state) -> list[TestCase]:

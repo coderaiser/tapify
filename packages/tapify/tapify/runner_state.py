@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from typing import Any
+
+from tapify.formatter.protocol import EventSink
 
 
 @dataclass(slots=True)
@@ -24,7 +25,7 @@ class Counts:
 class RunnerState:
     """Hold the state that the operators of one test case share."""
 
-    formatter: Any
+    formatter: EventSink
     counts: Counts = field(default_factory=Counts)
     assertions_count: int = 0
     is_ended: bool = False
