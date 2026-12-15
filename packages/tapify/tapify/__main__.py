@@ -84,9 +84,9 @@ def main():
     # Run — with or without worker
     try:
         if args.worker:
-            code = worker.run_with_worker(supertape._tests, format_name=args.format)
+            code = worker.run_with_worker(supertape.get_tests(), format_name=args.format)
         else:
-            code = worker.run_without_worker(supertape._tests, format_name=args.format)
+            code = worker.run_without_worker(supertape.get_tests(), format_name=args.format)
     except Exception:
         sys.stderr.write(traceback.format_exc())
         sys.exit(exit_codes.UNHANDLED)

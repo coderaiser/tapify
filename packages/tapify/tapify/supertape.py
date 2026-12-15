@@ -2,6 +2,7 @@ import asyncio
 import io
 import os
 import sys
+from dataclasses import dataclass, field
 from functools import wraps
 
 from tapify.formatter import create_formatter
@@ -9,28 +10,46 @@ from tapify.run_tests import run_tests
 from tapify.stack import get_at
 from tapify.test_case import TestCase, default_validations
 
-_tests: list = []
-_inited: dict = {"format": "tap"}
+
+def _default_options() -> dict:
+    return {"format": "tap"}
 
 
-def init(options: dict):
-    _inited.update(options)
+@dataclass(slots=True)
+class SupertapeState:
+    tests: list[TestCase] = field(default_factory=list)
+    options: dict = field(default_factory=_default_options)
+
+    def reset(self) -> None:
+        """Clear the tests and the options of this state only."""
+        self.tests.clear()
+        self.options.clear()
+        self.options.update(_default_options())
 
 
-def get_options() -> dict:
-    return dict(_inited)
+_default_state = SupertapeState()
 
 
-def reset() -> None:
-    """Clear registered tests and options (used between spec runs)."""
-    _tests.clear()
-    _inited.clear()
-    _inited.update({"format": "tap"})
+def init(options: dict, *, state: SupertapeState = _default_state):
+    state.options.update(options)
 
 
-def test(message: str, fn=None, **options):
+def get_options(*, state: SupertapeState = _default_state) -> dict:
+    return dict(state.options)
+
+
+def get_tests(*, state: SupertapeState = _default_state) -> list[TestCase]:
+    return state.tests
+
+
+def reset(*, state: SupertapeState = _default_state) -> None:
+    """Clear registered tests and options of one state (used between spec runs)."""
+    state.reset()
+
+
+def test(message: str, fn=None, *, state: SupertapeState = _default_state, **options):
     def _reg(fn):
-        _tests.append(
+        state.tests.append(
             TestCase(
                 message=message,
                 fn=fn,
@@ -121,7 +140,7 @@ test.extend = _create_extend(test)
 def create_test(*, test_format="tap", formatter=None, stream=None):
     """
     Returns (test_fn, stream, run).
-    Isolated: does not touch global _tests or _inited.
+    Isolated: does not touch the default state.
     Used by formatter spec tests.
     stream is io.StringIO; run() is synchronous (calls asyncio.run).
     """
@@ -188,16 +207,16 @@ def create_test(*, test_format="tap", formatter=None, stream=None):
     return local_test, buf, run
 
 
-def create_stream():
+def create_stream(*, state: SupertapeState = _default_state):
     """Returns the harness for the current format (for CLI to pipe to stdout)."""
-    harness, _ = create_formatter(_inited.get("format", "tap"))
+    harness, _ = create_formatter(state.options.get("format", "tap"))
     return harness
 
 
-def run():
-    """Run all globally registered tests. Returns the result dict."""
-    harness, facade = create_formatter(_inited.get("format", "tap"))
-    quiet = _inited.get("quiet", False)
-    stream = io.StringIO() if quiet else (_inited.get("stream") or sys.stdout)
+def run(*, state: SupertapeState = _default_state):
+    """Run all registered tests of one state. Returns the result dict."""
+    harness, facade = create_formatter(state.options.get("format", "tap"))
+    quiet = state.options.get("quiet", False)
+    stream = io.StringIO() if quiet else (state.options.get("stream") or sys.stdout)
     harness.pipe(stream)
-    return asyncio.run(run_tests(_tests, formatter=facade))
+    return asyncio.run(run_tests(state.tests, formatter=facade))
