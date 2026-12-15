@@ -1,3 +1,5 @@
+import re
+
 from tapify import test
 from tapify.operators import deep_equal, equal, init_operators, match, not_match, not_ok, ok
 from tapify.operators import fail as op_fail
@@ -127,6 +129,44 @@ def _(t):
 @test("operators: not_match inverts match: matching pattern fails")
 def _(t):
     t.not_ok(not_match("hello world", r"world")["is"])
+    t.end()
+
+
+@test("operators: not_match: bad pattern type fails")
+def _(t):
+    t.not_ok(not_match("hello", 42)["is"])
+    t.end()
+
+
+@test("operators: not_match: empty pattern fails")
+def _(t):
+    t.not_ok(not_match("hello", "")["is"])
+    t.end()
+
+
+@test("operators: not_match: bad regex fails")
+def _(t):
+    t.not_ok(not_match("hello", "(")["is"])
+    t.end()
+
+
+@test("operators: not_match: bad regex reports the regex error")
+def _(t):
+    t.equal(type(not_match("hello", "(")["message"]), re.error)
+    t.end()
+
+
+@test("operators: not_match: compiled pattern that matches fails")
+def _(t):
+    t.not_ok(not_match("hello world", re.compile("world"))["is"])
+    t.end()
+
+
+@test("operators: not_match: bad regex emits a fail event")
+def _(t):
+    state, events = _state()
+    init_operators(state).not_match("hello", "(")
+    t.equal([event for event, _ in events], ["fail"])
     t.end()
 
 
