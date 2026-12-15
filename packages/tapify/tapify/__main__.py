@@ -5,8 +5,10 @@ import sys
 import traceback
 from pathlib import Path
 
-from tapify import exit_codes
+from tapify import __version__, exit_codes, supertape, worker
 from tapify.cli.parse_args import parse_args
+from tapify.supertape import init
+from tapify.validator import set_validations
 
 
 def main():
@@ -26,14 +28,10 @@ def main():
         sys.exit(exit_codes.OK)
 
     if args.version:
-        from tapify import __version__
-
         sys.stdout.write(f"v{__version__}\n")
         sys.exit(exit_codes.OK)
 
     # Apply validation flags
-    from tapify.validator import set_validations
-
     set_validations(
         {
             "check_duplicates": args.check_duplicates,
@@ -64,8 +62,6 @@ def main():
                 files.append(p)
 
     # init supertape
-    from tapify.supertape import init
-
     init(
         {
             "run": False,
@@ -87,16 +83,10 @@ def main():
 
     # Run — with or without worker
     try:
-        from tapify.supertape import _tests
-
         if args.worker:
-            from tapify.worker import run_with_worker
-
-            code = run_with_worker(_tests, format_name=args.format)
+            code = worker.run_with_worker(supertape._tests, format_name=args.format)
         else:
-            from tapify.worker import run_without_worker
-
-            code = run_without_worker(_tests, format_name=args.format)
+            code = worker.run_without_worker(supertape._tests, format_name=args.format)
     except Exception:
         sys.stderr.write(traceback.format_exc())
         sys.exit(exit_codes.UNHANDLED)

@@ -1,7 +1,9 @@
+import asyncio
 import os
 from threading import Timer
 
 from tapify.maybe_once import maybe_once
+from tapify.run_tests import run_tests
 
 
 def create_emitter(*, loop_fn, **kwargs):
@@ -55,10 +57,6 @@ def _default_loop(*, emit, tests):
 
 
 def _start_run(emit, tests, **_kwargs) -> None:
-    import asyncio
-
-    from tapify.run_tests import run_tests
-
     async def _run():
         return await run_tests(tests, formatter=_NullFormatter())
 

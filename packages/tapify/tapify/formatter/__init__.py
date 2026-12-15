@@ -1,6 +1,8 @@
 import importlib
 import importlib.metadata
 
+from tapify.formatter.harness import Harness
+
 _BUILTIN = {
     "tap": "formatter_tap",
     "fail": "formatter_fail",
@@ -16,8 +18,6 @@ def create_formatter(name):
 
     name may be a str (builtin name or entry-point name) or a module object.
     """
-    from tapify.formatter.harness import Harness
-
     if isinstance(name, str):
         pkg = _BUILTIN.get(name)
         if pkg:

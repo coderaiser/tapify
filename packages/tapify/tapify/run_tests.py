@@ -4,6 +4,10 @@ import inspect
 import os
 import threading
 
+from tapify.is_debug import is_debug
+from tapify.operators import init_operators
+from tapify.validator import create_validator
+
 
 async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
 
@@ -18,8 +22,6 @@ async def run_tests(tests: list, *, formatter, is_stop=None) -> dict:
 
 
 async def _run_list(tests, *, skipped, formatter, is_stop):
-    from tapify.validator import create_validator
-
     count = [0]
     failed = [0]
     passed = [0]
@@ -55,9 +57,6 @@ async def _run_list(tests, *, skipped, formatter, is_stop):
 
 
 async def _run_one(test_def, *, formatter, count, total, failed, passed, validate):
-    from tapify.is_debug import is_debug
-    from tapify.operators import init_operators
-
     message = test_def["message"]
     fn = test_def["fn"]
     timeout_ms = int(test_def.get("timeout") or os.environ.get("TAPIFY_TIMEOUT", 3000))

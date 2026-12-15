@@ -2,6 +2,8 @@ import difflib
 import pprint
 import sys
 
+from tapify.format import add_spaces, format_output
+
 EXPECTED = "-"
 RESULT = "+"
 FILE_HEADERS = ("---", "+++")
@@ -30,8 +32,6 @@ def diff(expected, result) -> str:
 
     padded_lines = [_pad_marker(line) for line in body_lines]
     colored_lines = [_colorize(line) for line in padded_lines]
-
-    from tapify.format import add_spaces, format_output
 
     return add_spaces("diff: |-") + "\n" + format_output("\n".join(colored_lines))
 
