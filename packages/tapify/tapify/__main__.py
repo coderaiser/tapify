@@ -54,7 +54,8 @@ def main():
     files: list[Path] = []
     for pattern in args.patterns:
         candidate = Path(pattern)
-        if candidate.is_absolute():
+        # On Windows "/x/y.py" has a root but no drive: not is_absolute(), yet glob() rejects it
+        if candidate.is_absolute() or candidate.anchor:
             if candidate.is_file() and candidate not in files:
                 files.append(candidate)
             continue
