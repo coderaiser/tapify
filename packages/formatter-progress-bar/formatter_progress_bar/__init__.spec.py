@@ -276,6 +276,13 @@ def _(t):
     t.end()
 
 
+@test("formatter_progress_bar: devnull swallows flush and is never a tty")
+def _(t):
+    stream = fpb._devnull()
+    t.equal((stream.flush(), stream.isatty()), (None, False))
+    t.end()
+
+
 @test("formatter_progress_bar: end does not write to stderr directly")
 def _(t):
     captured = io.StringIO()

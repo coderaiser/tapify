@@ -1,5 +1,10 @@
 from tapify import test
-from tapify.errors import AsyncWithoutAwaitError, MessageNotFoundError, UnknownFormatterError
+from tapify.errors import (
+    AsyncWithoutAwaitError,
+    MessageNotFoundError,
+    NoModuleSpecError,
+    UnknownFormatterError,
+)
 
 
 @test("errors: AsyncWithoutAwaitError has the default message")
@@ -47,4 +52,16 @@ def _(t):
 @test("errors: UnknownFormatterError is a ValueError")
 def _(t):
     t.ok(isinstance(UnknownFormatterError("x"), ValueError))
+    t.end()
+
+
+@test("errors: NoModuleSpecError names the path")
+def _(t):
+    t.equal(str(NoModuleSpecError("a.py")), "Cannot load a module spec for: a.py")
+    t.end()
+
+
+@test("errors: NoModuleSpecError is an ImportError")
+def _(t):
+    t.ok(isinstance(NoModuleSpecError("a.py"), ImportError))
     t.end()

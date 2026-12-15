@@ -268,3 +268,16 @@ def _(t):
     ops.comment("# hello")
     t.equal(events, [("comment", {"message": "hello"})])
     t.end()
+
+
+@test("operators: an unknown attribute raises AttributeError")
+def _(t):
+    state, _events = _state()
+    ops = init_operators(state)
+    raised = False
+    try:
+        _unused = ops.does_not_exist
+    except AttributeError:
+        raised = True
+    t.ok(raised)
+    t.end()

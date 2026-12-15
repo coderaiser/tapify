@@ -64,9 +64,9 @@ def _(t):
     import tapify.diff as d
 
     orig = d.difflib.unified_diff
-    d.difflib.unified_diff = lambda *a, **kw: iter(["--- ", "+++ ", "@@ -1 +1 @@"])
+    setattr(d.difflib, "unified_diff", lambda *a, **kw: iter(["--- ", "+++ ", "@@ -1 +1 @@"]))  # noqa: B010
     try:
         t.equal(d.diff(1, 2), "")
     finally:
-        d.difflib.unified_diff = orig
+        setattr(d.difflib, "unified_diff", orig)  # noqa: B010
     t.end()

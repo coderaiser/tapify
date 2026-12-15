@@ -65,10 +65,10 @@ def _(t):
             return _mod()
 
     orig = importlib.metadata.entry_points
-    importlib.metadata.entry_points = lambda group=None: [FakeEP()]
+    setattr(importlib.metadata, "entry_points", lambda group=None: [FakeEP()])  # noqa: B010
     try:
         harness, _facade = cf("custom-fmt")
     finally:
-        importlib.metadata.entry_points = orig
+        setattr(importlib.metadata, "entry_points", orig)  # noqa: B010
     t.ok(hasattr(harness, "write"))
     t.end()

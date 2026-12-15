@@ -11,6 +11,7 @@ The bar follows the cli-progress library:
 import shutil
 import sys
 import unicodedata
+from typing import Protocol
 
 from tapify import config
 from tapify.formatter.event import (
@@ -39,16 +40,32 @@ def bar_color_red(count: int) -> str:
     return str(count)
 
 
+class _Stream(Protocol):
+    """A stream the bar can write progress to: `sys.stderr`, an `io.StringIO`, or `_Devnull`."""
+
+    def write(self, s: str, /) -> object: ...
+
+    def flush(self) -> object: ...
+
+    def isatty(self) -> bool: ...
+
+
 class _Devnull:
-    def write(self, *_):
+    def write(self, _s: str, /) -> None:
         return None
 
+    def flush(self) -> None:
+        return None
 
-def _devnull() -> object:
+    def isatty(self) -> bool:
+        return False
+
+
+def _devnull() -> _Stream:
     return _Devnull()
 
 
-def _get_stream(total=None) -> object:
+def _get_stream(total=None) -> _Stream:
     is_enough = (total or 0) >= config.progress_bar_min()
     force = config.progress_bar_force()
     is_ci = config.is_ci()
@@ -151,7 +168,7 @@ class ProgressBarFormatter:
         _last_render_box.clear()
         self._lines.append("TAP version 13")
         stream = _get_stream(event.total)
-        if hasattr(stream, "isatty") and stream.isatty():
+        if stream.isatty():
             stream.write("\x1b[?25l")
             stream.flush()
 
@@ -201,7 +218,7 @@ class ProgressBarFormatter:
     def end(self, event: EndEvent, /) -> str:
         stream = _get_stream(self._total)
         # "\r" moves to column 0. "\x1b[2K" erases the line. "\x1b[?25h" shows the cursor.
-        if hasattr(stream, "isatty") and stream.isatty():
+        if stream.isatty():
             stream.write("\r\x1b[2K\x1b[?25h")
             stream.flush()
         self._lines.append("")
