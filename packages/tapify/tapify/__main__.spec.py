@@ -384,3 +384,13 @@ def _(t):
         code = main_module._run(parse_args(["-f", "tap"]))
     t.equal(code, exit_codes.UNHANDLED)
     t.end()
+
+
+@test("cli: --help lists the flags that turn the checks off")
+def _(t):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        main_module._print_help()
+    flags = ("--no-check-duplicates", "--no-check-scopes", "--no-check-assertions-count")
+    t.deep_equal([flag in out.getvalue() for flag in flags], [True, True, True])
+    t.end()
