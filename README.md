@@ -70,7 +70,6 @@ entry-point group.
 | `TAPIFY_PROGRESS_BAR_MIN` | `100` | minimum test count that shows the bar |
 | `TAPIFY_PROGRESS_BAR_COLOR` | `#f9d472` | color of the bar |
 | `TAPIFY_PROGRESS_BAR_STACK` | `1` | show the stack of a failure in the bar output |
-| `TAPIFY_LOAD_LOOP_TIMEOUT` | `5` | delay of the load loop (ms) |
 | `CI` | unset | truthy → tap format, bar disabled |
 
 A sync test that runs past its timeout keeps its thread alive until the
