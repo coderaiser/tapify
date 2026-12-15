@@ -24,13 +24,7 @@ from tapify.formatter.event import (
     TestEvent,
 )
 
-_last_render_box: list = []
-
 OK = "👌"
-
-
-def _last_render() -> list:
-    return list(_last_render_box)
 
 
 def bar_color_red(count: int) -> str:
@@ -159,13 +153,14 @@ class ProgressBarFormatter:
         self._current_test = ""
         self._done = 0
         self._fails = 0
+        self.renders: list[str] = []
 
     def start(self, event: StartEvent, /) -> None:
         self._total = event.total
         self._done = 0
         self._fails = 0
         self._lines.clear()
-        _last_render_box.clear()
+        self.renders.clear()
         self._lines.append("TAP version 13")
         stream = _get_stream(event.total)
         if stream.isatty():
@@ -182,7 +177,7 @@ class ProgressBarFormatter:
         total = event.total or self._total
         stream = _get_stream(total)
         rendered = _render_bar(total, self._done, self._color, self._current_test, self._fails)
-        _last_render_box.append(rendered)
+        self.renders.append(rendered)
         stream.write("\r" + rendered)
 
     def success(self, _event: SuccessEvent, /) -> None:

@@ -64,4 +64,4 @@ jobs:
           file: coverage.lcov
 
       - name: Type check
-        run: uv run ty check --exit-zero-on-warning
+        run: uv run ty check

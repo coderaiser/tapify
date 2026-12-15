@@ -20,19 +20,17 @@ class _QueueFormatter:
 def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     stream = stream or sys.stdout
     q: queue.Queue = queue.Queue()
-    result_box = [None]
+    result: dict | None = None
     worker_error: BaseException | None = None
 
     def _worker():
-        nonlocal worker_error
+        nonlocal result, worker_error
         try:
 
-            async def _run():
-                result_box[0] = await run_tests(
-                    tests, formatter=_QueueFormatter(q), is_stop=is_stop
-                )
+            async def _run() -> dict:
+                return await run_tests(tests, formatter=_QueueFormatter(q), is_stop=is_stop)
 
-            asyncio.run(_run())
+            result = asyncio.run(_run())
         except BaseException as e:  # noqa: BLE001 - Pass every error of the worker to the caller.
             worker_error = e
         finally:
@@ -78,7 +76,7 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     thread.join()
     if worker_error is not None:
         raise worker_error
-    return _exit_code(result_box[0] or {}, is_stop)
+    return _exit_code(result or {}, is_stop)
 
 
 def run_without_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
