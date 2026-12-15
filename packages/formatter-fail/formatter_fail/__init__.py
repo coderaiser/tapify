@@ -2,6 +2,7 @@
 
 from formatter_tap import TapFormatter, format_fail
 from tapify.formatter.event import FailEvent, SuccessEvent, TestEvent
+from typing_extensions import override
 
 
 class FailFormatter(TapFormatter):
@@ -10,13 +11,16 @@ class FailFormatter(TapFormatter):
     def __init__(self):
         self.current = ""
 
+    @override
     def test(self, event: TestEvent, /) -> str:
         self.current = event.test
         return ""
 
+    @override
     def success(self, _event: SuccessEvent, /) -> None:
         return None
 
+    @override
     def fail(self, event: FailEvent, /) -> str:
         return f"# {self.current}\n{format_fail(event)}"
 

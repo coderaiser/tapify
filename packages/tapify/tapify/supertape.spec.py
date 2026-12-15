@@ -1,4 +1,5 @@
 import io
+from typing import TYPE_CHECKING
 
 from tapify import supertape, test
 from tapify.supertape import (
@@ -10,6 +11,9 @@ from tapify.supertape import (
     init,
     stub,
 )
+
+if TYPE_CHECKING:
+    from tapify.test_case import TestCase
 
 
 @test("supertape: init stores options")
@@ -109,8 +113,9 @@ def _(t):
 
     fake_t = type("T", (), {"ok": staticmethod(lambda v: None)})()
     result = fn(fake_t)
+    stub_overrides = getattr(fn, "__tapify_stub__")  # noqa: B009 - fn is typed as the wrapped fn.
     t.equal(
-        (calls, result is not None, fn.__tapify_stub__["ok"].__name__),
+        (calls, result is not None, stub_overrides["ok"].__name__),
         (["x"], True, "<lambda>"),
     )
     t.end()
@@ -351,7 +356,7 @@ def _(t):
 
 @test("supertape: local test accepts the same check options")
 def _(t):
-    cases: list = []
+    cases: list[TestCase] = []
     local_test = supertape._create_local_test(cases)
     local_test("scope: flags", _noop, check_scopes=False)
     t.equal(cases[0].validations["check_scopes"], False)
@@ -360,7 +365,7 @@ def _(t):
 
 @test("supertape: local test validations option wins over the check options")
 def _(t):
-    cases: list = []
+    cases: list[TestCase] = []
     local_test = supertape._create_local_test(cases)
     local_test("scope: all", _noop, validations={"check_scopes": False}, check_duplicates=False)
     t.equal(cases[0].validations, {"check_scopes": False})

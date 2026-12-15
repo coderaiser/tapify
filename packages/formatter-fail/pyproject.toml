@@ -6,7 +6,10 @@ build-backend = "hatchling.build"
 name = "formatter-fail"
 version = "0.1.0"
 license = "MIT"
-dependencies = ["tapify"]
+dependencies = [
+    "tapify",
+    "typing-extensions>=4.4",
+]
 
 [tool.uv.sources]
 tapify = { workspace = true }

@@ -2,6 +2,8 @@ import io
 import os
 import re
 import sys
+from collections.abc import Callable
+from typing import TypeVar
 
 from tapify import test
 from tapify.formatter.event import (
@@ -13,11 +15,14 @@ from tapify.formatter.event import (
     TestEvent,
 )
 from tapify.supertape import create_test
+from typing_extensions import override
 
 import formatter_progress_bar as fpb
 
+_Result = TypeVar("_Result")
 
-def _with_env(env, fn):
+
+def _with_env(env: dict[str, str | None], fn: Callable[[], _Result]) -> _Result:
     saved = {k: os.environ.get(k) for k in env}
     for k, v in env.items():
         if v is None:
@@ -227,6 +232,7 @@ def _(t):
 @test("formatter_progress_bar: color functions")
 def _(t):
     class _NoTty(io.StringIO):
+        @override
         def isatty(self):
             return False
 
@@ -247,6 +253,7 @@ def _(t):
 @test("formatter_progress_bar: color functions emit ansi on a tty")
 def _(t):
     class _Tty(io.StringIO):
+        @override
         def isatty(self):
             return True
 
@@ -309,6 +316,7 @@ def _(t):
 @test("formatter_progress_bar: payload shows failed count after failure")
 def _(t):
     class _NoTty(io.StringIO):
+        @override
         def isatty(self):
             return False
 
@@ -330,6 +338,7 @@ def _(t):
 @test("formatter_progress_bar: no 👌 after failure")
 def _(t):
     class _NoTty(io.StringIO):
+        @override
         def isatty(self):
             return False
 
@@ -379,6 +388,7 @@ def _(t):
 @test("formatter_progress_bar: red count is colored on a tty")
 def _(t):
     class _Tty(io.StringIO):
+        @override
         def isatty(self):
             return True
 
@@ -454,12 +464,15 @@ def _(t):
     stderr_writes = []
 
     class _FakeTty(io.StringIO):
+        @override
         def write(self, s):
             stderr_writes.append(s)
 
+        @override
         def flush(self):
             return None
 
+        @override
         def isatty(self):
             return True
 
@@ -491,12 +504,15 @@ def _(t):
     writes = []
 
     class _FakeTty(io.StringIO):
+        @override
         def write(self, s):
             writes.append(s)
 
+        @override
         def flush(self):
             return None
 
+        @override
         def isatty(self):
             return True
 

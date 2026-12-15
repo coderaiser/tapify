@@ -7,8 +7,12 @@ import pathlib
 import re
 import sys
 import tempfile
+from typing import TYPE_CHECKING, cast
 
 from tapify import supertape, test
+
+if TYPE_CHECKING:
+    from tapify import Tap
 from tapify.formatter.event import EndEvent, FailEvent, StartEvent, TestEvent
 from tapify.formatter.harness import Harness
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
@@ -254,7 +258,7 @@ def _(t):
     fake_t = type(
         "T", (), {"ok": staticmethod(lambda v: None), "mystery": lambda self: seen.append("myst")}
     )()
-    result = fn(fake_t)
+    result = fn(cast("Tap", fake_t))
     t.equal((seen, result), (["x", "myst"], "done"))
     t.end()
 

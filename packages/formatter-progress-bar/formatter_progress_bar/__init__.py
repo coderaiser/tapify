@@ -11,7 +11,7 @@ The bar follows the cli-progress library:
 import shutil
 import sys
 import unicodedata
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from tapify import config
 from tapify.formatter.event import (
@@ -34,6 +34,7 @@ def bar_color_red(count: int) -> str:
     return str(count)
 
 
+@runtime_checkable
 class _Stream(Protocol):
     """A stream the bar can write progress to: `sys.stderr`, an `io.StringIO`, or `_Devnull`."""
 
@@ -63,13 +64,15 @@ def _get_stream(total=None) -> _Stream:
     is_enough = (total or 0) >= config.progress_bar_min()
     force = config.progress_bar_force()
     is_ci = config.is_ci()
+    stderr = sys.stderr
+    assert isinstance(stderr, _Stream)
 
     if force == "0":
         return _devnull()
     if force == "1":
-        return sys.stderr
+        return stderr
     if is_enough and not is_ci:
-        return sys.stderr
+        return stderr
     return _devnull()
 
 

@@ -1,9 +1,10 @@
 import asyncio
 import io
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial, wraps
-from typing import TextIO, TypedDict
+from typing import TextIO, TypedDict, TypeVar, cast, overload
 
 from tapify import config
 from tapify.formatter import create_formatter
@@ -59,17 +60,31 @@ def reset(*, state: SupertapeState = _default_state) -> None:
     state.reset()
 
 
+TestFunction = TypeVar("TestFunction", bound=Callable[..., object])
+
+
 class TestFn:
     """Register test cases. Call `.only`, `.skip` or `.extend` for the matching behavior.
 
     `register(message, fn, **options)` receives the final, merged options and does the
     actual registration. `extensions` holds the operator extensions this test function
     was built with, merged in order by every `.extend()` call that produced it.
+
+    Each overload states one of the two calling forms: pass the test function directly,
+    or omit it and use the return value as a decorator. Both forms keep the test
+    function's own signature in the result.
     """
 
-    def __init__(self, register, extensions: dict | None = None):
+    def __init__(self, register: Callable[..., object], extensions: dict | None = None):
         self._register = register
         self._extensions = extensions or {}
+
+    @overload
+    def __call__(self, message: str, fn: TestFunction, **options: object) -> TestFunction: ...
+    @overload
+    def __call__(
+        self, message: str, fn: None = None, **options: object
+    ) -> Callable[[TestFunction], TestFunction]: ...
 
     def __call__(self, message: str, fn=None, **options):
         if self._extensions:
@@ -78,8 +93,22 @@ class TestFn:
             options["extensions"] = merged
         return self._register(message, fn, **options)
 
+    @overload
+    def only(self, message: str, fn: TestFunction, **options: object) -> TestFunction: ...
+    @overload
+    def only(
+        self, message: str, fn: None = None, **options: object
+    ) -> Callable[[TestFunction], TestFunction]: ...
+
     def only(self, message: str, fn=None, **options):
         return self(message, fn, only=True, **options)
+
+    @overload
+    def skip(self, message: str, fn: TestFunction, **options: object) -> TestFunction: ...
+    @overload
+    def skip(
+        self, message: str, fn: None = None, **options: object
+    ) -> Callable[[TestFunction], TestFunction]: ...
 
     def skip(self, message: str, fn=None, **options):
         return self(message, fn, skip=True, **options)
@@ -161,11 +190,12 @@ class _StubProxy:
         return fn(_Stub(), *args, **kwargs)
 
 
-def stub(overrides: dict):
+def stub(overrides: dict) -> Callable[[TestFunction], TestFunction]:
     """Return a decorator. The decorated function receives a proxy of `t`.
 
     The proxy replaces each operator that `overrides` names.
     Each override receives the original operator as its first argument.
+    The proxy accepts the same arguments as the decorated function and keeps its signature.
 
     Example:
 
@@ -175,8 +205,8 @@ def stub(overrides: dict):
             t.end()
     """
 
-    def decorator(fn):
-        return _StubProxy(fn, overrides)
+    def decorator(fn: TestFunction) -> TestFunction:
+        return cast("TestFunction", _StubProxy(fn, overrides))
 
     return decorator
 
@@ -189,7 +219,9 @@ def _create_local_test(tests: list) -> TestFn:
     return TestFn(partial(_register_in, tests))
 
 
-def create_test(*, test_format="tap", formatter=None, stream=None):
+def create_test(
+    *, test_format: str = "tap", formatter=None, stream: TextIO | None = None
+) -> tuple[TestFn, TextIO, Callable[[], None]]:
     """Return (test_fn, stream, run).
 
     Isolated: do not touch the default state.
@@ -201,7 +233,7 @@ def create_test(*, test_format="tap", formatter=None, stream=None):
     harness, facade = create_formatter(formatter or test_format)
     harness.pipe(buf)
 
-    def run():
+    def run() -> None:
         asyncio.run(run_tests(local_tests, formatter=facade))
 
     return _create_local_test(local_tests), buf, run

@@ -36,7 +36,7 @@ def create_formatter(name):
     harness = Harness(module)
 
     class _Facade:
-        def emit(self, event: str, data: dict | None = None, **kwargs):
+        def emit(self, event: str, data: dict[str, object] | None = None, **kwargs: object) -> None:
             harness.write(event, data or kwargs)
 
     return harness, _Facade()

@@ -8,7 +8,7 @@ from tapify.formatter.event import CommentEvent, StartEvent, SuccessEvent, TestE
 import formatter_json_lines_fail
 
 
-def _run_and_parse(fn_map) -> list[dict]:
+def _run_and_parse(fn_map) -> list[dict[str, object]]:
     from tapify.supertape import create_test
 
     buf = io.StringIO()

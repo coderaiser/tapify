@@ -8,19 +8,22 @@ _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 _ALLOWED = {"colorama"}
 
 
-def _module_name(node) -> str:
+def _module_name(node: ast.Import | ast.ImportFrom) -> str:
     if isinstance(node, ast.ImportFrom):
         return node.module or ""
     return node.names[0].name
 
 
-def _find_local_imports(tree) -> list:
-    found = []
+def _find_local_imports(tree: ast.AST) -> list[int]:
+    found: list[int] = []
 
-    def visit(node, is_nested):
+    def visit(node: ast.AST, is_nested: bool) -> None:
         for child in ast.iter_child_nodes(node):
-            is_import = isinstance(child, (ast.Import, ast.ImportFrom))
-            if is_nested and is_import and _module_name(child).split(".")[0] not in _ALLOWED:
+            if (
+                is_nested
+                and isinstance(child, (ast.Import, ast.ImportFrom))
+                and _module_name(child).split(".")[0] not in _ALLOWED
+            ):
                 found.append(child.lineno)
             visit(child, is_nested or isinstance(child, _SCOPES))
 
@@ -28,7 +31,7 @@ def _find_local_imports(tree) -> list:
     return found
 
 
-def _source_files() -> list:
+def _source_files() -> list[Path]:
     return sorted(p for p in _ROOT.rglob("*.py") if not p.name.endswith(".spec.py"))
 
 
