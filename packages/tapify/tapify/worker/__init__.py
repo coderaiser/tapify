@@ -44,6 +44,9 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     raw_write = stream.write
 
     class _RawStream:
+        # Harness replaces unencodable characters based on the stream encoding
+        encoding = getattr(stream, "encoding", None)
+
         @staticmethod
         def write(text):
             raw_write(text)
