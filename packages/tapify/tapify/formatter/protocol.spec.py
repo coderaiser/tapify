@@ -1,7 +1,6 @@
 import queue
 
 from tapify import test
-from tapify.emitter import _NullFormatter
 from tapify.formatter import create_formatter
 from tapify.formatter.protocol import EventSink
 from tapify.worker import _QueueFormatter
@@ -17,12 +16,6 @@ def _(t):
 @test("event sink: the queue formatter of the worker implements the protocol")
 def _(t):
     t.ok(isinstance(_QueueFormatter(queue.Queue()), EventSink))
-    t.end()
-
-
-@test("event sink: the null formatter of the emitter implements the protocol")
-def _(t):
-    t.ok(isinstance(_NullFormatter(), EventSink))
     t.end()
 
 

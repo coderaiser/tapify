@@ -7,7 +7,6 @@ Each accessor returns a value of one fixed type.
 import os
 
 DEFAULT_TIMEOUT_MS = 3000
-DEFAULT_LOAD_LOOP_TIMEOUT_MS = 5
 DEFAULT_PROGRESS_BAR_MIN = 100
 DEFAULT_PROGRESS_BAR_COLOR = "#f9d472"
 
@@ -30,11 +29,6 @@ def timeout() -> int:
 
 def check_skipped() -> bool:
     return _flag("TAPIFY_CHECK_SKIPPED", default=False)
-
-
-def load_loop_timeout() -> int:
-    """Return the delay of the load loop in milliseconds."""
-    return _int("TAPIFY_LOAD_LOOP_TIMEOUT", DEFAULT_LOAD_LOOP_TIMEOUT_MS)
 
 
 def check_duplicates() -> bool:

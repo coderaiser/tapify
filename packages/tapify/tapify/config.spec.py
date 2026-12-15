@@ -11,7 +11,6 @@ _PACKAGES = Path(__file__).parents[2]
 _CASES = (
     ("timeout", config.timeout, "TAPIFY_TIMEOUT", "10", 10, 3000),
     ("check_skipped", config.check_skipped, "TAPIFY_CHECK_SKIPPED", "1", True, False),
-    ("load_loop_timeout", config.load_loop_timeout, "TAPIFY_LOAD_LOOP_TIMEOUT", "7", 7, 5),
     ("check_duplicates", config.check_duplicates, "TAPIFY_CHECK_DUPLICATES", "0", False, True),
     ("check_scopes", config.check_scopes, "TAPIFY_CHECK_SCOPES", "0", False, True),
     (
@@ -94,13 +93,6 @@ def _(t):
 def _(t):
     with _env("TAPIFY_TIMEOUT", None):
         t.equal(type(config.timeout()), int)
-    t.end()
-
-
-@test("config: load_loop_timeout returns an int when the variable is absent")
-def _(t):
-    with _env("TAPIFY_LOAD_LOOP_TIMEOUT", None):
-        t.equal(type(config.load_loop_timeout()), int)
     t.end()
 
 

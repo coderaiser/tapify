@@ -1,5 +1,5 @@
 """Coverage-completion tests: CLI in-process, validator edge cases,
-extension/stub edge cases, progress-bar color paths, emitter timer."""
+extension/stub edge cases, progress-bar color paths."""
 
 import io
 import os
@@ -7,10 +7,8 @@ import pathlib
 import re
 import sys
 import tempfile
-import time
 
 from tapify import supertape, test
-from tapify.emitter import _default_loop
 from tapify.formatter.event import EndEvent, FailEvent, StartEvent, TestEvent
 from tapify.formatter.harness import Harness
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
@@ -288,31 +286,6 @@ def _(t):
     t_fn("scope: positional", fn)
     run()
     t.match(buf.getvalue(), r"ok 1")
-    t.end()
-
-
-@test("extras: default loop reschedules while tests load")
-def _(t):
-    saved = os.environ.get("TAPIFY_LOAD_LOOP_TIMEOUT")
-    os.environ["TAPIFY_LOAD_LOOP_TIMEOUT"] = "10"
-    ran = []
-
-    class EM:
-        def emit(self, event, *a, **kw):
-            if event == "run":
-                ran.append(1)
-
-    em = EM()
-    holder = [object()]
-    _default_loop.disable_once()
-    _default_loop(emit=em.emit, tests=holder)
-    time.sleep(0.4)
-    _default_loop.enable_once()
-    if saved is None:
-        os.environ.pop("TAPIFY_LOAD_LOOP_TIMEOUT", None)
-    else:
-        os.environ["TAPIFY_LOAD_LOOP_TIMEOUT"] = saved
-    t.equal(ran, [1])
     t.end()
 
 
