@@ -1,0 +1,69 @@
+name: CI
+permissions:
+  contents: write
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    env:
+      FIX: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13' && github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uv run ruff check ${{ env.FIX == 'true' && '--fix' || '' }} .
+
+      - name: Format
+        run: uv run ruff format ${{ env.FIX == 'true' && '.' || '--check .' }}
+
+      - name: Typos
+        uses: coderaiser/typos.ai@v2
+
+      - name: Commit fixes
+        if: env.FIX == 'true'
+        continue-on-error: true
+        uses: EndBug/add-and-commit@v10
+        with:
+          fetch: --force
+          message: "chore: tapify: actions: lint ☘️"
+          pull: --rebase --autostash
+
+      - name: Specs without worker
+        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap --no-worker
+
+      - name: Specs with worker
+        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap
+
+      - name: Coverage
+        run: |
+          uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
+          uv run coverage report --fail-under=100
+          uv run coverage lcov -o coverage.lcov
+
+      - name: Coveralls
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        continue-on-error: true
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: coverage.lcov
+
+      - name: Type check
+        run: uv run ty check --exit-zero-on-warning
