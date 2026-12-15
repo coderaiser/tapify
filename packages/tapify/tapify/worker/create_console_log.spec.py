@@ -2,7 +2,7 @@ import queue
 import sys
 
 from tapify import test
-from tapify.worker.create_console_log import CONSOLE_LOG, SPLITTER, override_stdout
+from tapify.worker.create_console_log import CONSOLE_LOG, override_stdout
 
 
 @test("create_console_log: routes writes to queue")
@@ -25,8 +25,5 @@ def _(t):
     original = sys.stdout.write
     restore = override_stdout(q)
     restore()
-    t.equal(
-        (sys.stdout.write == original, len(SPLITTER) > 0),
-        (True, True),
-    )
+    t.ok(sys.stdout.write == original)
     t.end()

@@ -1,7 +1,7 @@
 import io
 
 from tapify import test
-from tapify.formatter.harness import Harness, create_harness
+from tapify.formatter.harness import Harness
 
 
 class _Mod:
@@ -15,7 +15,7 @@ class _Mod:
 @test("harness: routes events to hooks and writes result")
 def _(t):
     buf = io.StringIO()
-    h = create_harness(_Mod(), buf)
+    h = Harness(_Mod(), buf)
     h.write("start", {"total": 3})
     t.equal(buf.getvalue(), "start 3\n")
     t.end()

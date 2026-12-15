@@ -1,6 +1,5 @@
 import sys
 
-SPLITTER = ">[tapify-splitter]<"
 CONSOLE_LOG = "console:log"
 
 

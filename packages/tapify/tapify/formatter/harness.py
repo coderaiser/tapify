@@ -72,7 +72,3 @@ class Harness:
 
     def pipe(self, stream):
         self._stream = stream
-
-
-def create_harness(module, stream=None) -> Harness:
-    return Harness(module, stream)
