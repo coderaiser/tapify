@@ -30,7 +30,7 @@ def create_validator(*, tests: list):
     def validate(msg: str, *, assertions_count: int) -> list:
         if not any(_validations.values()):
             return []
-        entries = [t for t in tests if t["message"] == msg]
+        entries = [t for t in tests if t.message == msg]
         if not entries:
             raise RuntimeError(f"☝️ Looks like message cannot be found in tests: {msg!r}")
         for name, enabled in _validations.items():
@@ -53,7 +53,7 @@ def _check_duplicates(msg, entries, _assertions_count) -> list:
         return []
     if not _is_enabled(entries, "check_duplicates"):
         return []
-    at = entries[1].get("at", "")
+    at = entries[1].at
     if msg in _processed:
         return []
     _processed.add(msg)
@@ -61,7 +61,7 @@ def _check_duplicates(msg, entries, _assertions_count) -> list:
 
 
 def _check_scopes(msg, entries, _assertions_count) -> list:
-    at = entries[0].get("at", "")
+    at = entries[0].at
     if not _SCOPE_RE.match(msg):
         return [
             f"Scope should be defined before first colon: 'scope: subject', received: {msg!r}",
@@ -71,7 +71,7 @@ def _check_scopes(msg, entries, _assertions_count) -> list:
 
 
 def _check_assertions_count(msg, entries, assertions_count) -> list:
-    at = entries[0].get("at", "")
+    at = entries[0].at
     if not _is_enabled(entries, "check_assertions_count"):
         return []
     if assertions_count > 1:
@@ -82,7 +82,7 @@ def _check_assertions_count(msg, entries, assertions_count) -> list:
 
 
 def _is_enabled(entries, name) -> bool:
-    return all(e.get("validations", {}).get(name, True) for e in entries)
+    return all(e.validations.get(name, True) for e in entries)
 
 
 _VALIDATORS = {

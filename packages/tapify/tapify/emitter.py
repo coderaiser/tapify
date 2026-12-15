@@ -4,6 +4,7 @@ from threading import Timer
 
 from tapify.maybe_once import maybe_once
 from tapify.run_tests import run_tests
+from tapify.test_case import TestCase
 
 
 def create_emitter(*, loop_fn, **kwargs):
@@ -19,7 +20,7 @@ def create_emitter(*, loop_fn, **kwargs):
     tests: list = []
 
     def _on_test(msg, fn, opts):
-        tests.append({"message": msg, "fn": fn, **opts})
+        tests.append(TestCase(message=msg, fn=fn, **opts))
 
     def _on_loop():
         loop_fn(emit=emit, tests=tests)

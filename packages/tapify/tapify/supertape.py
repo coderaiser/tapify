@@ -7,6 +7,7 @@ from functools import wraps
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
 from tapify.stack import get_at
+from tapify.test_case import TestCase, default_validations
 
 _tests: list = []
 _inited: dict = {"format": "tap"}
@@ -30,20 +31,20 @@ def reset() -> None:
 def test(message: str, fn=None, **options):
     def _reg(fn):
         _tests.append(
-            {
-                "message": message,
-                "fn": fn,
-                "skip": options.get("skip", False),
-                "only": options.get("only", False),
-                "extensions": options.get("extensions", {}),
-                "at": get_at(),
-                "validations": {
+            TestCase(
+                message=message,
+                fn=fn,
+                skip=options.get("skip", False),
+                only=options.get("only", False),
+                extensions=options.get("extensions", {}),
+                at=get_at(),
+                validations={
                     "check_duplicates": options.get("check_duplicates", True),
                     "check_scopes": options.get("check_scopes", True),
                     "check_assertions_count": options.get("check_assertions_count", True),
                 },
-                "timeout": options.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
-            }
+                timeout=options.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
+            )
         )
         return fn
 
@@ -117,7 +118,7 @@ def _create_extend(base_test):
 test.extend = _create_extend(test)
 
 
-def create_test(*, format="tap", formatter=None, stream=None, **options):
+def create_test(*, test_format="tap", formatter=None, stream=None):
     """
     Returns (test_fn, stream, run).
     Isolated: does not touch global _tests or _inited.
@@ -126,30 +127,23 @@ def create_test(*, format="tap", formatter=None, stream=None, **options):
     """
     local_tests = []
     buf = stream or io.StringIO()
-    fmt_module = formatter or format
+    fmt_module = formatter or test_format
     harness, facade = create_formatter(fmt_module)
     harness.pipe(buf)
 
     def local_test(message, fn=None, **opts):
         def _reg(fn):
             local_tests.append(
-                {
-                    "message": message,
-                    "fn": fn,
-                    "skip": opts.get("skip", False),
-                    "only": opts.get("only", False),
-                    "extensions": opts.get("extensions", {}),
-                    "at": get_at(),
-                    "validations": opts.get(
-                        "validations",
-                        {
-                            "check_duplicates": True,
-                            "check_scopes": True,
-                            "check_assertions_count": True,
-                        },
-                    ),
-                    "timeout": opts.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
-                }
+                TestCase(
+                    message=message,
+                    fn=fn,
+                    skip=opts.get("skip", False),
+                    only=opts.get("only", False),
+                    extensions=opts.get("extensions", {}),
+                    at=get_at(),
+                    validations=opts.get("validations", default_validations()),
+                    timeout=opts.get("timeout", int(os.environ.get("TAPIFY_TIMEOUT", 3000))),
+                )
             )
             return fn
 

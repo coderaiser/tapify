@@ -1,4 +1,5 @@
 from tapify import test
+from tapify.test_case import TestCase
 from tapify.validator import (
     create_validator,
     reset_processed,
@@ -7,19 +8,12 @@ from tapify.validator import (
 )
 
 
+def _noop(t):
+    pass
+
+
 def _tests(*messages):
-    return [
-        {
-            "message": m,
-            "at": "file.py:1",
-            "validations": {
-                "check_duplicates": True,
-                "check_scopes": True,
-                "check_assertions_count": True,
-            },
-        }
-        for m in messages
-    ]
+    return [TestCase(message=m, fn=_noop, at="file.py:1") for m in messages]
 
 
 @test("validator: one assertion passes")

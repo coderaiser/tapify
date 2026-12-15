@@ -3,6 +3,7 @@ import threading
 
 from tapify import test
 from tapify.run_tests import run_tests
+from tapify.test_case import TestCase
 
 
 def _collect(tests):
@@ -27,32 +28,32 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: good",
-            "fn": good,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-            "validations": {
+        TestCase(
+            message="scope: good",
+            fn=good,
+            skip=False,
+            only=False,
+            extensions={},
+            timeout=3000,
+            validations={
                 "check_duplicates": False,
                 "check_scopes": False,
                 "check_assertions_count": False,
             },
-        },
-        {
-            "message": "scope: bad",
-            "fn": bad,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-            "validations": {
+        ),
+        TestCase(
+            message="scope: bad",
+            fn=bad,
+            skip=False,
+            only=False,
+            extensions={},
+            timeout=3000,
+            validations={
                 "check_duplicates": False,
                 "check_scopes": False,
                 "check_assertions_count": False,
             },
-        },
+        ),
     ]
     result, events = _collect(tests)
     t.equal((result["failed"], result["passed"]), (1, 1))
@@ -68,14 +69,7 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: s",
-            "fn": fn,
-            "skip": True,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-        }
+        TestCase(message="scope: s", fn=fn, skip=True, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
     t.equal((result["skipped"], ran), (1, []))
@@ -89,22 +83,8 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: a",
-            "fn": fn,
-            "only": True,
-            "skip": False,
-            "extensions": {},
-            "timeout": 3000,
-        },
-        {
-            "message": "scope: b",
-            "fn": fn,
-            "only": False,
-            "skip": False,
-            "extensions": {},
-            "timeout": 3000,
-        },
+        TestCase(message="scope: a", fn=fn, only=True, skip=False, extensions={}, timeout=3000),
+        TestCase(message="scope: b", fn=fn, only=False, skip=False, extensions={}, timeout=3000),
     ]
     result, _ = _collect(tests)
     t.equal((result["passed"], result["skipped"]), (1, 1))
@@ -118,14 +98,7 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: async",
-            "fn": fn,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-        }
+        TestCase(message="scope: async", fn=fn, skip=False, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
     t.equal(result["passed"], 1)
@@ -138,14 +111,7 @@ def _(t):
         raise RuntimeError("boom")
 
     tests = [
-        {
-            "message": "scope: boom",
-            "fn": fn,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-        }
+        TestCase(message="scope: boom", fn=fn, skip=False, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
     t.equal(result["failed"], 1)
@@ -162,14 +128,7 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: slow",
-            "fn": fn,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 10,
-        }
+        TestCase(message="scope: slow", fn=fn, skip=False, only=False, extensions={}, timeout=10)
     ]
     result, _ = _collect(tests)
     t.equal(result["failed"], 1)
@@ -186,22 +145,8 @@ def _(t):
         t2.end()
 
     tests = [
-        {
-            "message": "scope: a",
-            "fn": fn,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-        },
-        {
-            "message": "scope: b",
-            "fn": fn,
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-        },
+        TestCase(message="scope: a", fn=fn, skip=False, only=False, extensions={}, timeout=3000),
+        TestCase(message="scope: b", fn=fn, skip=False, only=False, extensions={}, timeout=3000),
     ]
     import asyncio
 
@@ -233,34 +178,34 @@ def _(t):
     )
     reset_processed()
     tests = [
-        {
-            "message": "scope: dup",
-            "fn": fn,
-            "at": "file.py:1",
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-            "validations": {
+        TestCase(
+            message="scope: dup",
+            fn=fn,
+            at="file.py:1",
+            skip=False,
+            only=False,
+            extensions={},
+            timeout=3000,
+            validations={
                 "check_duplicates": True,
                 "check_scopes": False,
                 "check_assertions_count": False,
             },
-        },
-        {
-            "message": "scope: dup",
-            "fn": fn,
-            "at": "file.py:1",
-            "skip": False,
-            "only": False,
-            "extensions": {},
-            "timeout": 3000,
-            "validations": {
+        ),
+        TestCase(
+            message="scope: dup",
+            fn=fn,
+            at="file.py:1",
+            skip=False,
+            only=False,
+            extensions={},
+            timeout=3000,
+            validations={
                 "check_duplicates": True,
                 "check_scopes": False,
                 "check_assertions_count": False,
             },
-        },
+        ),
     ]
     import asyncio
 
@@ -277,19 +222,19 @@ def _(t):
 
 
 def _def(message, fn, timeout=3000):
-    return {
-        "message": message,
-        "fn": fn,
-        "skip": False,
-        "only": False,
-        "extensions": {},
-        "timeout": timeout,
-        "validations": {
+    return TestCase(
+        message=message,
+        fn=fn,
+        skip=False,
+        only=False,
+        extensions={},
+        timeout=timeout,
+        validations={
             "check_duplicates": False,
             "check_scopes": False,
             "check_assertions_count": False,
         },
-    }
+    )
 
 
 @test("run_tests: operators of a timed out test do nothing")
