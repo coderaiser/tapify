@@ -341,15 +341,27 @@ def _(t):
     t.end()
 
 
-@test("cli: _configure exits with UNHANDLED when a required module fails")
-def _(t):
+def _configure_bad_require():
+    """Run `_configure` with a missing module. Return the exit code and the stderr text."""
     code = None
-    with _isolated_state():
+    with _isolated_state(), contextlib.redirect_stderr(io.StringIO()) as err:
         try:
             main_module._configure(parse_args(["-r", "__not_a_module__"]))
         except SystemExit as error:
             code = error.code
-    t.equal(code, exit_codes.UNHANDLED)
+
+    return code, err.getvalue()
+
+
+@test("cli: _configure exits with UNHANDLED when a required module fails")
+def _(t):
+    t.equal(_configure_bad_require()[0], exit_codes.UNHANDLED)
+    t.end()
+
+
+@test("cli: _configure writes the traceback of a required module that fails")
+def _(t):
+    t.match(_configure_bad_require()[1], "ModuleNotFoundError")
     t.end()
 
 
