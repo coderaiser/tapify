@@ -87,9 +87,109 @@ the result but does not kill the thread.
 
 ## Operators
 
-`t.ok`, `t.not_ok`, `t.equal`, `t.not_equal`, `t.deep_equal`,
-`t.not_deep_equal`, `t.pass_`, `t.fail`, `t.match`, `t.not_match`,
-`t.comment`, `t.end`. Extend with `test.extend({...})`.
+Every test receives `t`. By default a test has exactly one assertion and
+ends with `t.end()`, so each snippet below is the body of its own test.
+
+### `t.ok(value, message)` / `t.not_ok(value, message)`
+
+Pass when the value is truthy / falsy.
+
+```py
+t.ok([1], 'list is not empty')
+t.not_ok('', 'string is empty')
+```
+
+### `t.equal(result, expected, message)` / `t.not_equal(...)`
+
+Compare with `==` and require the same type, so `1` and `1.0` are not equal.
+Use it for scalars and for values that already compare well with `==`.
+
+```py
+t.equal(1 + 1, 2)         # pass
+t.equal(1, 1.0)           # fail: int is not float
+t.not_equal(1, 1.0)       # pass
+```
+
+### `t.deep_equal(result, expected, message)` / `t.not_deep_equal(...)`
+
+Compare structures. The types must match at every level, and a failure prints
+a diff.
+
+```py
+t.deep_equal({'a': [1, 2]}, {'a': [1, 2]})   # pass
+t.deep_equal([1, 2], [1, 2.0])               # fail: 2 is not 2.0
+t.not_deep_equal([1, 2], [1, 2.0])           # pass
+```
+
+`t.equal([1, 2], [1, 2.0])` passes because `==` ignores the types inside
+a list. Use `deep_equal` when they matter.
+
+### `t.match(text, pattern, message)` / `t.not_match(...)`
+
+Search `text` with a regular expression. `pattern` is a `str` or a compiled
+`re.Pattern`. The pattern does not have to cover the whole text. An invalid
+pattern fails the assertion.
+
+```py
+t.match('tapify 0.1.1', r'\d+\.\d+')
+t.match('Hello', re.compile('hello', re.I))
+t.not_match('tapify', r'\d')
+```
+
+### `t.pass_(message)` / `t.fail(message)`
+
+Pass or fail without a condition. `pass` is a Python keyword, so the
+operator is named `pass_`.
+
+```py
+t.pass_('reached')
+t.fail('not implemented')
+```
+
+`t.fail` also accepts an exception. The report then shows its traceback.
+
+```py
+try:
+    run()
+except ValueError as e:
+    t.fail(e)
+```
+
+### `t.comment(message)`
+
+Print a line to the report. It is not an assertion and does not count
+toward the one-assertion limit.
+
+```py
+t.comment('slow path')
+t.ok(True)
+```
+
+### `t.end()`
+
+Finish the test. It is not an assertion. Calling it twice, or running an
+assertion after it, fails the test.
+
+### Custom operators
+
+`test.extend` returns a new `test` function with extra operators. Each
+operator is built from a factory that receives the built-in operators and
+returns the function to call. Return the result of a built-in operator to
+get its report for free.
+
+```py
+from tapify import test
+
+ext = test.extend({
+    'pos': lambda ops: lambda x: ops['ok'](x > 0, 'should be positive'),
+})
+
+
+@ext('math: positive')
+def _(t):
+    t.pos(5)
+    t.end()
+```
 
 ## Development
 
