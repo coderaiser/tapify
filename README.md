@@ -83,8 +83,6 @@ the result but does not kill the thread.
 
 ## Development
 
-## Development
-
 Run every task with [Poe the Poet](https://poethepoet.natn.io): `uv run poe <task>`.
 
 | Task | Action |
