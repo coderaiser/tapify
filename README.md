@@ -5,8 +5,7 @@
 [CoverageURL]: https://coveralls.io/github/coderaiser/tapify?branch=master
 [CoverageIMGURL]: https://coveralls.io/repos/coderaiser/tapify/badge.svg?branch=master&service=github
 
-TAP-compatible test runner for Python — a faithful port of
-[supertape](https://github.com/coderaiser/supertape).
+TAP-compatible test runner for Python, port of 📼[Supertape](https://github.com/coderaiser/supertape).
 
 ## Install
 
