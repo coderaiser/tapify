@@ -129,13 +129,10 @@ def run_release(kind, *, runner=shell, root=Path(), today=""):
         log = ["git", "log", "--format=%s"]
 
     subjects = [line for line in runner(log).splitlines() if line]
-    main_file = root / "packages/tapify/pyproject.toml"
+    main_file = root / "pyproject.toml"
     version = bump(read_version(main_file.read_text()), kind)
 
-    for path in [
-        *sorted(root.glob("packages/*/pyproject.toml")),
-        root / "packages/tapify/tapify/__init__.py",
-    ]:
+    for path in [main_file, root / "tapify/__init__.py"]:
         path.write_text(set_version(path.read_text(), version))
 
     changelog = root / "CHANGELOG.md"
@@ -144,7 +141,7 @@ def run_release(kind, *, runner=shell, root=Path(), today=""):
     changelog.write_text(add_to_changelog(old, section))
 
     runner(["uv", "lock"])
-    runner(["uv", "build", "--all-packages"])
+    runner(["uv", "build"])
     runner(["git", "add", "-A"])
     runner(["git", "commit", "-m", f"chore: release: v{version}"])
     runner(["git", "tag", f"v{version}"])

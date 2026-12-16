@@ -2,18 +2,6 @@ version = 1
 revision = 3
 requires-python = ">=3.11"
 
-[manifest]
-members = [
-    "formatter-fail",
-    "formatter-json-lines",
-    "formatter-json-lines-fail",
-    "formatter-progress-bar",
-    "formatter-short",
-    "formatter-tap",
-    "tapify",
-    "tapify-workspace",
-]
-
 [[package]]
 name = "cachebox"
 version = "5.2.3"
@@ -256,84 +244,6 @@ wheels = [
 ]
 
 [[package]]
-name = "formatter-fail"
-version = "0.1.0"
-source = { editable = "packages/formatter-fail" }
-dependencies = [
-    { name = "tapify" },
-    { name = "typing-extensions" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "tapify", editable = "packages/tapify" },
-    { name = "typing-extensions", specifier = ">=4.4" },
-]
-
-[[package]]
-name = "formatter-json-lines"
-version = "0.1.0"
-source = { editable = "packages/formatter-json-lines" }
-dependencies = [
-    { name = "tapify" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tapify", editable = "packages/tapify" }]
-
-[[package]]
-name = "formatter-json-lines-fail"
-version = "0.1.0"
-source = { editable = "packages/formatter-json-lines-fail" }
-dependencies = [
-    { name = "tapify" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tapify", editable = "packages/tapify" }]
-
-[[package]]
-name = "formatter-progress-bar"
-version = "0.1.0"
-source = { editable = "packages/formatter-progress-bar" }
-dependencies = [
-    { name = "tapify" },
-    { name = "typing-extensions" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "tapify", editable = "packages/tapify" },
-    { name = "typing-extensions", specifier = ">=4.4" },
-]
-
-[[package]]
-name = "formatter-short"
-version = "0.1.0"
-source = { editable = "packages/formatter-short" }
-dependencies = [
-    { name = "tapify" },
-    { name = "typing-extensions" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "tapify", editable = "packages/tapify" },
-    { name = "typing-extensions", specifier = ">=4.4" },
-]
-
-[[package]]
-name = "formatter-tap"
-version = "0.1.0"
-source = { editable = "packages/formatter-tap" }
-dependencies = [
-    { name = "tapify" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tapify", editable = "packages/tapify" }]
-
-[[package]]
 name = "orderly-set"
 version = "5.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -455,52 +365,33 @@ wheels = [
 [[package]]
 name = "tapify"
 version = "0.1.0"
-source = { editable = "packages/tapify" }
+source = { editable = "." }
 dependencies = [
     { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "deepdiff" },
+    { name = "typing-extensions" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "coverage" },
+    { name = "poethepoet" },
+    { name = "ruff" },
+    { name = "ty" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "colorama", marker = "sys_platform == 'win32'", specifier = ">=0.4" },
     { name = "deepdiff", specifier = ">=7.0" },
+    { name = "typing-extensions", specifier = ">=4.4" },
 ]
-
-[[package]]
-name = "tapify-workspace"
-version = "0.0.0"
-source = { virtual = "." }
-
-[package.dev-dependencies]
-dev = [
-    { name = "coverage" },
-    { name = "formatter-fail" },
-    { name = "formatter-json-lines" },
-    { name = "formatter-json-lines-fail" },
-    { name = "formatter-progress-bar" },
-    { name = "formatter-short" },
-    { name = "formatter-tap" },
-    { name = "poethepoet" },
-    { name = "ruff" },
-    { name = "tapify" },
-    { name = "ty" },
-]
-
-[package.metadata]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7" },
-    { name = "formatter-fail", editable = "packages/formatter-fail" },
-    { name = "formatter-json-lines", editable = "packages/formatter-json-lines" },
-    { name = "formatter-json-lines-fail", editable = "packages/formatter-json-lines-fail" },
-    { name = "formatter-progress-bar", editable = "packages/formatter-progress-bar" },
-    { name = "formatter-short", editable = "packages/formatter-short" },
-    { name = "formatter-tap", editable = "packages/formatter-tap" },
     { name = "poethepoet", specifier = ">=0.49.0" },
     { name = "ruff", specifier = ">=0.6" },
-    { name = "tapify", editable = "packages/tapify" },
     { name = "ty", specifier = ">=1.3" },
 ]
 

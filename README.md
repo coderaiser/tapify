@@ -10,8 +10,16 @@ TAP-compatible test runner for Python, port of 📼[Supertape](https://github.co
 ## Install
 
 ```sh
-uv sync
+pip install tapify
 ```
+
+Or add it to a project as a development dependency:
+
+```sh
+uv add --dev tapify
+```
+
+Python 3.11 or newer.
 
 ## Usage
 
@@ -31,7 +39,7 @@ def _(t):
 Run it:
 
 ```sh
-tapify 'packages/**/*.spec.py'
+tapify '**/*.spec.py'
 ```
 
 Exit codes follow supertape exactly:
@@ -83,6 +91,8 @@ the result but does not kill the thread.
 
 ## Development
 
+Install the dependencies with `uv sync`.
+
 Run every task with [Poe the Poet](https://poethepoet.natn.io): `uv run poe <task>`.
 
 | Task | Action |
@@ -97,7 +107,7 @@ Run every task with [Poe the Poet](https://poethepoet.natn.io): `uv run poe <tas
 | `poe minor` | check, then release a minor version |
 | `poe major` | check, then release a major version |
 
-A release task runs the checks, then bumps the version in all packages,
+A release task runs the checks, then bumps the version,
 updates `CHANGELOG.md`, builds, commits, tags `vMAJOR.MINOR.PATCH`, and pushes.
 The tag starts the `Release` workflow. The workflow publishes to PyPI
 ([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)) and creates
