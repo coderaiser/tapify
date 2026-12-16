@@ -14,6 +14,30 @@ TAP-compatible test runner for Python — a faithful port of
 uv sync
 ```
 
+## Development
+
+Run every task with [Poe the Poet](https://poethepoet.natn.io): `uv run poe <task>`.
+
+| Task | Action |
+|------|--------|
+| `poe test` | run all specs, with and without the worker |
+| `poe coverage` | run specs with coverage, fail below 100% |
+| `poe types` | check types for the project and the public API |
+| `poe lint` | check style and errors, change no file |
+| `poe fix:lint` | fix errors, format the code |
+| `poe patch` | check, then release a patch version |
+| `poe minor` | check, then release a minor version |
+| `poe major` | check, then release a major version |
+
+A release task runs the checks, then bumps the version in all packages,
+updates `CHANGELOG.md`, builds, commits, tags `vMAJOR.MINOR.PATCH`, and pushes.
+The tag starts the `Release` workflow. The workflow publishes to PyPI
+([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)) and creates
+the GitHub Release from the changelog entry.
+
+Commit messages use `<type>: <scope>: <message>`. Types: `feature`, `fix`,
+`performance`, `refactor`, `documentation`, `test`, `chore`.
+
 ## Usage
 
 Write a spec file:
