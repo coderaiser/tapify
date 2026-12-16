@@ -76,9 +76,8 @@ formatter-json-lines = { workspace = true }
 formatter-json-lines-fail = { workspace = true }
 
 [tool.poe.tasks]
-"test:worker" = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap"
-"test:no-worker" = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap --no-worker"
-"coverage:run" = "coverage run -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap --no-worker"
+"test:no-worker" = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' --no-worker"
+"coverage:run" = "coverage run -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' --no-worker"
 "coverage:report" = "coverage report"
 "coverage:lcov" = "coverage lcov -o coverage.lcov"
 "types:project" = "ty check"
@@ -91,8 +90,8 @@ formatter-json-lines-fail = { workspace = true }
 "release:run" = "python scripts/release.py"
 
 [tool.poe.tasks.test]
-help = "Run all specs, with and without the worker"
-sequence = ["test:no-worker", "test:worker"]
+help = "Run all specs once"
+cmd = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py'"
 
 [tool.poe.tasks.coverage]
 help = "Run specs with coverage, print the report, fail below the limit"
