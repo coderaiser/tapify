@@ -48,6 +48,25 @@ def _(t):
     t.end()
 
 
+@test("diff: colorize keeps the line when stdout is not a tty")
+def _(t):
+    import io
+    import sys
+
+    from tapify.diff import _colorize
+
+    fake = io.StringIO()
+    fake.isatty = lambda: False
+    orig = sys.stdout
+    sys.stdout = fake
+    try:
+        result = _colorize("- x")
+    finally:
+        sys.stdout = orig
+    t.equal(result, "- x")
+    t.end()
+
+
 @test("diff: pad_marker adds space after -/+ but not context")
 def _(t):
     from tapify.diff import _pad_marker
