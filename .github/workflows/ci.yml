@@ -26,10 +26,7 @@ jobs:
         run: uv sync
 
       - name: Lint
-        run: uv run ruff check ${{ env.FIX == 'true' && '--fix' || '' }} .
-
-      - name: Format
-        run: uv run ruff format ${{ env.FIX == 'true' && '.' || '--check .' }}
+        run: uv run poe ${{ env.FIX == 'true' && 'fix:lint' || 'lint' }}
 
       - name: Typos
         uses: coderaiser/typos.ai@v2
@@ -43,17 +40,11 @@ jobs:
           message: "chore: tapify: actions: lint ☘️"
           pull: --rebase --autostash
 
-      - name: Specs without worker
-        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap --no-worker
-
-      - name: Specs with worker
-        run: uv run python -m tapify 'packages/**/*.spec.py' -f tap
+      - name: Test
+        run: uv run poe test
 
       - name: Coverage
-        run: |
-          uv run coverage run -m tapify 'packages/**/*.spec.py' -f tap --no-worker
-          uv run coverage report --fail-under=100
-          uv run coverage lcov -o coverage.lcov
+        run: uv run poe coverage
 
       - name: Coveralls
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
@@ -64,7 +55,4 @@ jobs:
           file: coverage.lcov
 
       - name: Type check
-        run: uv run ty check
-
-      - name: Type check (public API, strict)
-        run: uv run ty check --error all packages/tapify/tapify/__init__.pyi packages/tapify/tapify/_typed_api_example.spec.py
+        run: uv run poe types

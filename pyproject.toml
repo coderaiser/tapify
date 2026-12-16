@@ -25,9 +25,10 @@ ignore = ["B006"]
 
 [tool.ruff.lint.per-file-ignores]
 "*.spec.py" = ["ARG", "SLF", "PLR2004", "PLC0415"]
+"scripts/*.py" = ["TRY003"]
 
 [tool.coverage.run]
-source = ["packages"]
+source = ["packages", "scripts"]
 branch = true
 omit = ["**/*spec.py"]
 
@@ -45,7 +46,7 @@ exclude_lines = [
 python-version = "3.11"
 
 [tool.ty.src]
-include = ["packages"]
+include = ["packages", "scripts"]
 
 [tool.uv]
 package = false
@@ -62,6 +63,7 @@ dev = [
     "ruff>=0.6",
     "coverage>=7",
     "ty>=1.3",
+    "poethepoet>=0.49.0",
 ]
 
 [tool.uv.sources]
@@ -72,3 +74,51 @@ formatter-short = { workspace = true }
 formatter-progress-bar = { workspace = true }
 formatter-json-lines = { workspace = true }
 formatter-json-lines-fail = { workspace = true }
+
+[tool.poe.tasks]
+"test:worker" = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap"
+"test:no-worker" = "python -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap --no-worker"
+"coverage:run" = "coverage run -m tapify 'packages/**/*.spec.py' 'scripts/**/*.spec.py' -f tap --no-worker"
+"coverage:report" = "coverage report"
+"coverage:lcov" = "coverage lcov -o coverage.lcov"
+"types:project" = "ty check"
+"types:api" = "ty check --error all packages/tapify/tapify/__init__.pyi packages/tapify/tapify/_typed_api_example.spec.py"
+"lint:check" = "ruff check ."
+"lint:format" = "ruff format --check ."
+"fix:lint:check" = "ruff check --fix ."
+"fix:lint:format" = "ruff format ."
+"release:check" = ["lint", "test", "coverage", "types"]
+"release:run" = "python scripts/release.py"
+
+[tool.poe.tasks.test]
+help = "Run all specs, with and without the worker"
+sequence = ["test:no-worker", "test:worker"]
+
+[tool.poe.tasks.coverage]
+help = "Run specs with coverage, print the report, fail below the limit"
+sequence = ["coverage:run", "coverage:report", "coverage:lcov"]
+
+[tool.poe.tasks.types]
+help = "Check types for the project and for the public API"
+sequence = ["types:project", "types:api"]
+
+[tool.poe.tasks.lint]
+help = "Check code style and errors, do not change files"
+sequence = ["lint:check", "lint:format"]
+
+[tool.poe.tasks."fix:lint"]
+help = "Fix code style and errors, format the code"
+sequence = ["fix:lint:check", "fix:lint:format"]
+ignore_fail = "return_non_zero"
+
+[tool.poe.tasks.patch]
+help = "Release a patch version"
+sequence = ["release:check", { ref = "release:run patch" }]
+
+[tool.poe.tasks.minor]
+help = "Release a minor version"
+sequence = ["release:check", { ref = "release:run minor" }]
+
+[tool.poe.tasks.major]
+help = "Release a major version"
+sequence = ["release:check", { ref = "release:run major" }]
