@@ -96,7 +96,7 @@ dev = [
 
 [tool.poe.tasks]
 "test:no-worker" = "python -m tapify 'tapify/**/*.spec.py' 'scripts/**/*.spec.py' --no-worker"
-"coverage:run" = "coverage run -m tapify 'tapify/**/*.spec.py' 'scripts/**/*.spec.py' --no-worker"
+"coverage:run" = "coverage run -m tapify 'tapify/**/*.spec.py' 'scripts/**/*.spec.py'"
 "coverage:report" = "coverage report"
 "coverage:lcov" = "coverage lcov -o coverage.lcov"
 "types:project" = "ty check"
@@ -105,7 +105,7 @@ dev = [
 "lint:format" = "ruff format --check ."
 "fix:lint:check" = "ruff check --fix ."
 "fix:lint:format" = "ruff format ."
-"release:check" = ["lint", "test", "coverage", "types"]
+"release:check" = ["lint", "coverage", "types"]
 "release:run" = "python scripts/release.py"
 
 [tool.poe.tasks.test]
