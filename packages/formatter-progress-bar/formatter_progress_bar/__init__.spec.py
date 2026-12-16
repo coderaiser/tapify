@@ -156,6 +156,40 @@ def _(t):
     t.end()
 
 
+class _DelegatingStream:
+    """Act like the colorama wrapper of a Windows console.
+
+    The wrapper defines write(). It forwards flush() and isatty() with __getattr__.
+    """
+
+    def __init__(self, stream):
+        self._stream = stream
+
+    def write(self, text):
+        return self._stream.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+@test("formatter_progress_bar: _get_stream accepts a stderr that forwards its methods")
+def _(t):
+    wrapped = _DelegatingStream(io.StringIO())
+    saved = sys.stderr
+    sys.stderr = wrapped
+
+    def _inner():
+        return fpb._get_stream(total=1)
+
+    try:
+        stream = _with_env({"TAPIFY_PROGRESS_BAR": "1"}, _inner)
+    finally:
+        sys.stderr = saved
+
+    t.equal(stream, wrapped)
+    t.end()
+
+
 @test("formatter_progress_bar: _get_stream force off wins")
 def _(t):
     def _inner():
