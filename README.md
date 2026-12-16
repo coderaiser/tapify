@@ -1,5 +1,7 @@
-# tapify [![Build Status][BuildStatusIMGURL]][BuildStatusURL] [![Coverage Status][CoverageIMGURL]][CoverageURL]
+# tapify [![PyPI version][PyPIIMGURL]][PyPIURL] [![Build Status][BuildStatusIMGURL]][BuildStatusURL] [![Coverage Status][CoverageIMGURL]][CoverageURL]
 
+[PyPIURL]: https://pypi.org/project/tapify "PyPI"
+[PyPIIMGURL]: https://img.shields.io/pypi/v/tapify.svg?style=flat
 [BuildStatusURL]: https://github.com/coderaiser/tapify/actions/workflows/ci.yml "Build Status"
 [BuildStatusIMGURL]: https://github.com/coderaiser/tapify/actions/workflows/ci.yml/badge.svg
 [CoverageURL]: https://coveralls.io/github/coderaiser/tapify?branch=master
