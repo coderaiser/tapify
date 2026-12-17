@@ -5,7 +5,7 @@ from tapify.errors import MessageNotFoundError
 from tapify.test_case import Validations, default_validations
 
 _DUPLICATE_COUNT = 2
-_SCOPE_RE = re.compile(r"^[\w\-/\d\s]+:.*")
+_SCOPE_RE = re.compile(r'^[\w\-/\d\s]+:.*')
 
 
 @dataclass(slots=True)
@@ -55,13 +55,13 @@ def reset_processed(*, state: ValidatorState = _default_state) -> None:
 def _check_duplicates(msg, entries, _assertions_count, state) -> list:
     if len(entries) < _DUPLICATE_COUNT:
         return []
-    if not _is_enabled(entries, "check_duplicates"):
+    if not _is_enabled(entries, 'check_duplicates'):
         return []
     at = entries[1].at
     if msg in state.processed:
         return []
     state.processed.add(msg)
-    return [f"Duplicate {at}", at]
+    return [f'Duplicate {at}', at]
 
 
 def _check_scopes(msg, entries, _assertions_count, _state) -> list:
@@ -76,12 +76,12 @@ def _check_scopes(msg, entries, _assertions_count, _state) -> list:
 
 def _check_assertions_count(_msg, entries, assertions_count, _state) -> list:
     at = entries[0].at
-    if not _is_enabled(entries, "check_assertions_count"):
+    if not _is_enabled(entries, 'check_assertions_count'):
         return []
     if assertions_count > 1:
-        return ["Only one assertion per test allowed, looks like you have more", at]
+        return ['Only one assertion per test allowed, looks like you have more', at]
     if assertions_count == 0:
-        return ["Only one assertion per test allowed, looks like you have none", at]
+        return ['Only one assertion per test allowed, looks like you have none', at]
     return []
 
 
@@ -90,7 +90,7 @@ def _is_enabled(entries, name) -> bool:
 
 
 _VALIDATORS = {
-    "check_duplicates": _check_duplicates,
-    "check_scopes": _check_scopes,
-    "check_assertions_count": _check_assertions_count,
+    'check_duplicates': _check_duplicates,
+    'check_scopes': _check_scopes,
+    'check_assertions_count': _check_assertions_count,
 }

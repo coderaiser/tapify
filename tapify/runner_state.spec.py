@@ -7,7 +7,7 @@ class _Sink:
         pass
 
 
-@test("runner_state: counts start at zero")
+@test('runner_state: counts start at zero')
 def _(t):
     counts = Counts()
     expected = (0, 0, 0)
@@ -15,7 +15,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: inc_count adds one")
+@test('runner_state: inc_count adds one')
 def _(t):
     counts = Counts()
     counts.inc_count()
@@ -23,7 +23,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: inc_failed adds one")
+@test('runner_state: inc_failed adds one')
 def _(t):
     counts = Counts()
     counts.inc_failed()
@@ -31,7 +31,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: inc_passed adds one")
+@test('runner_state: inc_passed adds one')
 def _(t):
     counts = Counts()
     counts.inc_passed()
@@ -39,7 +39,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: a new state is open, not ended and has no assertions")
+@test('runner_state: a new state is open, not ended and has no assertions')
 def _(t):
     state = RunnerState(formatter=_Sink())
     expected = (0, False, False)
@@ -47,7 +47,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: a new state starts with its own counts")
+@test('runner_state: a new state starts with its own counts')
 def _(t):
     first = RunnerState(formatter=_Sink())
     second = RunnerState(formatter=_Sink())
@@ -56,7 +56,7 @@ def _(t):
     t.end()
 
 
-@test("runner_state: the state keeps the formatter")
+@test('runner_state: the state keeps the formatter')
 def _(t):
     formatter = _Sink()
     t.ok(RunnerState(formatter=formatter).formatter is formatter)

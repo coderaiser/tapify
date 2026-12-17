@@ -32,7 +32,7 @@ def _noop(t):
 
 
 def _write_spec(body) -> str:
-    with tempfile.NamedTemporaryFile("w", suffix=".spec.py", delete=False) as f:
+    with tempfile.NamedTemporaryFile('w', suffix='.spec.py', delete=False) as f:
         f.write(body)
         return f.name
 
@@ -44,7 +44,7 @@ def _main_run(args):
     orig_argv, orig_stdout, orig_stderr = sys.argv, sys.stdout, sys.stderr
     saved_tests = st._default_state.tests
     st._default_state.tests = []  # isolate: only files imported by main() register
-    sys.argv = ["tapify", *args]
+    sys.argv = ['tapify', *args]
     sys.stdout = io.StringIO()
     sys.stderr = io.StringIO()
     code = None
@@ -60,94 +60,94 @@ def _main_run(args):
     return code
 
 
-@test("extras: main runs a passing file and exits OK")
+@test('extras: main runs a passing file and exits OK')
 def _(t):
     name = _write_spec(
         'from tapify import test\n@test("extras: pass")\ndef _(t): t.ok(True); t.end()\n'
     )
-    code = _main_run([name, "-f", "tap", "--no-worker"])
+    code = _main_run([name, '-f', 'tap', '--no-worker'])
     pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
 
-@test("extras: main exits FAIL for failing file")
+@test('extras: main exits FAIL for failing file')
 def _(t):
     name = _write_spec(
         'from tapify import test\n@test("extras: fail")\ndef _(t): t.ok(False); t.end()\n'
     )
-    code = _main_run([name, "-f", "tap", "--no-worker"])
+    code = _main_run([name, '-f', 'tap', '--no-worker'])
     pathlib.Path(name).unlink()
     t.equal(code, 1)
     t.end()
 
 
-@test("extras: main exits SKIPPED when check skipped enabled")
+@test('extras: main exits SKIPPED when check skipped enabled')
 def _(t):
     name = _write_spec(
         'from tapify import test\n@test.skip("extras: skip")\ndef _(t): t.ok(True); t.end()\n'
     )
-    saved = os.environ.get("TAPIFY_CHECK_SKIPPED")
-    os.environ["TAPIFY_CHECK_SKIPPED"] = "1"
-    code = _main_run([name, "-f", "tap", "--no-worker"])
+    saved = os.environ.get('TAPIFY_CHECK_SKIPPED')
+    os.environ['TAPIFY_CHECK_SKIPPED'] = '1'
+    code = _main_run([name, '-f', 'tap', '--no-worker'])
     if saved is None:
-        os.environ.pop("TAPIFY_CHECK_SKIPPED", None)
+        os.environ.pop('TAPIFY_CHECK_SKIPPED', None)
     else:
-        os.environ["TAPIFY_CHECK_SKIPPED"] = saved
+        os.environ['TAPIFY_CHECK_SKIPPED'] = saved
     pathlib.Path(name).unlink()
     t.equal(code, 5)
     t.end()
 
 
-@test("extras: main exits INVALID_OPTION for unknown format")
+@test('extras: main exits INVALID_OPTION for unknown format')
 def _(t):
-    result = _main_run(["-f", "__nope__"])
+    result = _main_run(['-f', '__nope__'])
     t.equal(result, 4)
     t.end()
 
 
-@test("extras: main exits UNHANDLED for bad require module")
+@test('extras: main exits UNHANDLED for bad require module')
 def _(t):
-    result = _main_run(["-r", "__not_a_module__"])
+    result = _main_run(['-r', '__not_a_module__'])
     t.equal(result, 3)
     t.end()
 
 
-@test("extras: main dry-run does not execute tests")
+@test('extras: main dry-run does not execute tests')
 def _(t):
     name = _write_spec(
         'from tapify import test\n@test("extras: never")\ndef _(t): raise RuntimeError()\n'
     )
-    code = _main_run([name, "-f", "tap", "--no-worker", "--dry-run"])
+    code = _main_run([name, '-f', 'tap', '--no-worker', '--dry-run'])
     pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
 
-@test("extras: per-entry validation opt-out respected")
+@test('extras: per-entry validation opt-out respected')
 def _(t):
     set_validations(
-        {"check_duplicates": True, "check_scopes": False, "check_assertions_count": False}
+        {'check_duplicates': True, 'check_scopes': False, 'check_assertions_count': False}
     )
     reset_processed()
     tests = [
         TestCase(
-            message="scope: d", fn=_noop, at="a.py:1", validations={"check_duplicates": False}
+            message='scope: d', fn=_noop, at='a.py:1', validations={'check_duplicates': False}
         ),
         TestCase(
-            message="scope: d", fn=_noop, at="a.py:2", validations={"check_duplicates": False}
+            message='scope: d', fn=_noop, at='a.py:2', validations={'check_duplicates': False}
         ),
     ]
     v = create_validator(tests=tests)
     reset_validations()
-    result = v("scope: d", assertions_count=1)
-    set_validations({"check_duplicates": False})
+    result = v('scope: d', assertions_count=1)
+    set_validations({'check_duplicates': False})
     expected = []
     t.deep_equal(result, expected)
     t.end()
 
 
-@test("extras: operator wrapper handles None return")
+@test('extras: operator wrapper handles None return')
 def _(t):
     events = []
 
@@ -156,27 +156,27 @@ def _(t):
             events.append((event, data or kw))
 
     state = RunnerState(formatter=Fmt())
-    orig = _OPERATORS["ok"]
-    _OPERATORS["ok"] = lambda *a, **kw: None
+    orig = _OPERATORS['ok']
+    _OPERATORS['ok'] = lambda *a, **kw: None
     try:
         ops = init_operators(state)
         ops.ok(True)
     finally:
-        _OPERATORS["ok"] = orig
+        _OPERATORS['ok'] = orig
     event, data = events[0]
-    result = (event, "returns nothing" in str(data["message"]))
-    expected = ("fail", True)
+    result = (event, 'returns nothing' in str(data['message']))
+    expected = ('fail', True)
     t.deep_equal(result, expected)
     t.end()
 
 
-@test("extras: pure operators edge cases")
+@test('extras: pure operators edge cases')
 def _(t):
     results = (
-        bool(deep_equal(1, True)["is"]),
-        bool(not_deep_equal(1, True)["is"]),
-        bool(not_deep_equal({"a": 1}, {"a": 2})["is"]),
-        bool(not_deep_equal({"a": 1}, {"a": 1})["is"]),
+        bool(deep_equal(1, True)['is']),
+        bool(not_deep_equal(1, True)['is']),
+        bool(not_deep_equal({'a': 1}, {'a': 2})['is']),
+        bool(not_deep_equal({'a': 1}, {'a': 1})['is']),
         op_end(),
     )
     expected = (False, True, True, False, {})
@@ -184,13 +184,13 @@ def _(t):
     t.end()
 
 
-@test("extras: extension returning nothing is ignored")
+@test('extras: extension returning nothing is ignored')
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
-    ext = t_fn.extend({"noop": lambda ops: lambda x: None})
+    t_fn, _, run = supertape.create_test(test_format='tap', stream=buf)
+    ext = t_fn.extend({'noop': lambda ops: lambda x: None})
 
-    @ext("scope: noop")
+    @ext('scope: noop')
     def fn(t2):
         t2.noop(1)
         t2.end()
@@ -198,22 +198,22 @@ def _(t):
     run()
     out = buf.getvalue()
     expected = (True, True)
-    t.deep_equal(("1..0" in out, "# ok" in out), expected)  # noop emits nothing
+    t.deep_equal(('1..0' in out, '# ok' in out), expected)  # noop emits nothing
     t.end()
 
 
-@test("extras: extended skip/only work on chains")
+@test('extras: extended skip/only work on chains')
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
-    base = t_fn.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
+    t_fn, _, run = supertape.create_test(test_format='tap', stream=buf)
+    base = t_fn.extend({'pos': lambda ops: lambda x: ops['ok'](x > 0)})
 
-    @base.skip("scope: s1")
+    @base.skip('scope: s1')
     def a(t2):
         t2.pos(-1)
         t2.end()
 
-    @base.only("scope: o1")
+    @base.only('scope: o1')
     def b(t2):
         t2.pos(1)
         t2.end()
@@ -221,30 +221,30 @@ def _(t):
     run()
     out = buf.getvalue()
     expected = (True, True)
-    t.deep_equal(("# skip 1" in out, "ok 1" in out), expected)
+    t.deep_equal(('# skip 1' in out, 'ok 1' in out), expected)
     t.end()
 
 
-@test("extras: global extend supports skip/only and merge")
+@test('extras: global extend supports skip/only and merge')
 def _(t):
     supertape.reset()
-    ext = supertape.test.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
+    ext = supertape.test.extend({'pos': lambda ops: lambda x: ops['ok'](x > 0)})
 
-    @ext.skip("scope: gs")
+    @ext.skip('scope: gs')
     def a(t2):
         t2.pos(-5)
         t2.end()
 
-    @ext.only("scope: go")
+    @ext.only('scope: go')
     def b(t2):
         t2.pos(5)
         t2.end()
 
     messages = {e.message: e for e in supertape.get_tests()}
     result = (
-        bool(messages["scope: gs"].skip),
-        bool(messages["scope: go"].only),
-        bool(messages["scope: go"].extensions),
+        bool(messages['scope: gs'].skip),
+        bool(messages['scope: go'].only),
+        bool(messages['scope: go'].extensions),
     )
     supertape.reset()
     expected = (True, True, True)
@@ -252,28 +252,28 @@ def _(t):
     t.end()
 
 
-@test("extras: stub proxy passes through non-overridden attrs")
+@test('extras: stub proxy passes through non-overridden attrs')
 def _(t):
     from tapify import stub
 
     seen = []
 
-    @stub({"ok": lambda ok, v: seen.append(v)})
+    @stub({'ok': lambda ok, v: seen.append(v)})
     def fn(t):
-        t.ok("x")
+        t.ok('x')
         t.mystery()
-        return "done"
+        return 'done'
 
     fake_t = type(
-        "T", (), {"ok": staticmethod(lambda v: None), "mystery": lambda self: seen.append("myst")}
+        'T', (), {'ok': staticmethod(lambda v: None), 'mystery': lambda self: seen.append('myst')}
     )()
-    result = fn(cast("Tap", fake_t))
-    expected = (["x", "myst"], "done")
+    result = fn(cast('Tap', fake_t))
+    expected = (['x', 'myst'], 'done')
     t.deep_equal((seen, result), expected)
     t.end()
 
 
-@test("extras: direct registration form")
+@test('extras: direct registration form')
 def _(t):
     supertape.reset()
 
@@ -281,14 +281,14 @@ def _(t):
         t2.ok(True)
         t2.end()
 
-    supertape.test("scope: direct", fn)
+    supertape.test('scope: direct', fn)
     result = supertape.get_tests()[-1].message
     supertape.reset()
-    t.equal(result, "scope: direct")
+    t.equal(result, 'scope: direct')
     t.end()
 
 
-@test("extras: positional registration form")
+@test('extras: positional registration form')
 def _(t):
     supertape.reset()
 
@@ -297,32 +297,32 @@ def _(t):
         t2.end()
 
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
-    t_fn("scope: positional", fn)
+    t_fn, _, run = supertape.create_test(test_format='tap', stream=buf)
+    t_fn('scope: positional', fn)
     run()
-    t.match(buf.getvalue(), r"ok 1")
+    t.match(buf.getvalue(), r'ok 1')
     t.end()
 
 
-@test("extras: harness tolerates null stream")
+@test('extras: harness tolerates null stream')
 def _(t):
     class M:
         def start(self, event):
-            return f"total={event.total}"
+            return f'total={event.total}'
 
     h = Harness(M())
     h.pipe(None)
-    h.write("start", {"total": 1})  # must not raise
+    h.write('start', {'total': 1})  # must not raise
     t.ok(True)
     t.end()
 
 
-@test("extras: worker streams print through queue")
+@test('extras: worker streams print through queue')
 def _(t):
     from tapify.worker import run_with_worker
 
     def talks(t2):
-        print("hello-from-test")  # noqa: T201 - The test case checks the capture of print.
+        print('hello-from-test')  # noqa: T201 - The test case checks the capture of print.
         t2.ok(True)
         t2.end()
 
@@ -330,23 +330,23 @@ def _(t):
     code = run_with_worker(
         [
             TestCase(
-                message="scope: talk",
+                message='scope: talk',
                 fn=talks,
-                at="file.py:1",
+                at='file.py:1',
                 skip=False,
                 only=False,
                 extensions={},
                 timeout=3000,
             )
         ],
-        format_name="tap",
+        format_name='tap',
         stream=buf,
     )
-    t.ok(code == 0 and bool(re.search(r"hello-from-test", buf.getvalue())))
+    t.ok(code == 0 and bool(re.search(r'hello-from-test', buf.getvalue())))
     t.end()
 
 
-@test("extras: progress bar color functions on tty")
+@test('extras: progress bar color functions on tty')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
@@ -358,83 +358,83 @@ def _(t):
     sys.stderr = FakeErr()
     try:
         results = (
-            fpb._color_fn("#ff0000")("x"),
-            fpb._color_fn("red")("y"),
-            fpb._color_fn("chartreuse")("z"),
+            fpb._color_fn('#ff0000')('x'),
+            fpb._color_fn('red')('y'),
+            fpb._color_fn('chartreuse')('z'),
         )
     finally:
         sys.stderr = orig
-    expected = ("\x1b[38;2;255;0;0mx\x1b[39m", "\x1b[31my\x1b[39m", "z")
+    expected = ('\x1b[38;2;255;0;0mx\x1b[39m', '\x1b[31my\x1b[39m', 'z')
     t.deep_equal(results, expected)
     t.end()
 
 
-@test("extras: formatter_tap fail without diff output")
+@test('extras: formatter_tap fail without diff output')
 def _(t):
     from tapify.formatters import tap as formatter_tap
 
     out = formatter_tap.create_formatter().fail(
-        FailEvent(count=3, message="m", operator="equal", expected=1, result=2, output="")
+        FailEvent(count=3, message='m', operator='equal', expected=1, result=2, output='')
     )
-    t.ok(bool(re.search(r"expected: \|-", out)) and "      1" in out)
+    t.ok(bool(re.search(r'expected: \|-', out)) and '      1' in out)
     t.end()
 
 
-@test("extras: formatter_tap fail with diff output")
+@test('extras: formatter_tap fail with diff output')
 def _(t):
     from tapify.formatters import tap as formatter_tap
 
     out = formatter_tap.create_formatter().fail(
-        FailEvent(count=3, message="m", operator="equal", output="      diff: |-\n        - 1")
+        FailEvent(count=3, message='m', operator='equal', output='      diff: |-\n        - 1')
     )
-    t.ok("diff: |-" in out and "expected: |-" not in out)
+    t.ok('diff: |-' in out and 'expected: |-' not in out)
     t.end()
 
 
-@test("extras: main ignores absolute non-file pattern")
+@test('extras: main ignores absolute non-file pattern')
 def _(t):
-    result = _main_run(["/definitely/__missing__.spec.py", "-f", "tap"])
+    result = _main_run(['/definitely/__missing__.spec.py', '-f', 'tap'])
     t.equal(result, 0)
     t.end()
 
 
-@test("extras: main deduplicates files across patterns")
+@test('extras: main deduplicates files across patterns')
 def _(t):
     directory = tempfile.mkdtemp()
-    target = pathlib.Path(directory) / "dedup.spec.py"
+    target = pathlib.Path(directory) / 'dedup.spec.py'
     target.write_text(
         'from tapify import test\n@test("extras: dedup")\ndef _(t): t.ok(True); t.end()\n',
-        encoding="utf-8",
+        encoding='utf-8',
     )
     old_cwd = pathlib.Path.cwd()
     os.chdir(directory)
     try:
-        code = _main_run(["*.spec.py", "./*.spec.py", "-f", "tap", "--no-worker"])
+        code = _main_run(['*.spec.py', './*.spec.py', '-f', 'tap', '--no-worker'])
     finally:
         os.chdir(old_cwd)
     t.equal(code, 0)
     t.end()
 
 
-@test("extras: main exits OK with no matched files")
+@test('extras: main exits OK with no matched files')
 def _(t):
-    result = _main_run(["__no_files_glob__"])
+    result = _main_run(['__no_files_glob__'])
     t.equal(result, 0)
     t.end()
 
 
-@test("extras: main runs with worker enabled")
+@test('extras: main runs with worker enabled')
 def _(t):
     name = _write_spec(
         'from tapify import test\n@test("extras: worker")\ndef _(t): t.ok(True); t.end()\n'
     )
-    code = _main_run([name, "-f", "fail"])
+    code = _main_run([name, '-f', 'fail'])
     pathlib.Path(name).unlink()
     t.equal(code, 0)
     t.end()
 
 
-@test("extras: main exits UNHANDLED when runner raises")
+@test('extras: main exits UNHANDLED when runner raises')
 def _(t):
     from unittest import mock as _mock
 
@@ -443,36 +443,36 @@ def _(t):
     )
     import tapify.worker
 
-    with _mock.patch.object(tapify.worker, "run_with_worker", side_effect=RuntimeError("boom")):
-        code = _main_run([name, "-f", "tap"])
+    with _mock.patch.object(tapify.worker, 'run_with_worker', side_effect=RuntimeError('boom')):
+        code = _main_run([name, '-f', 'tap'])
     pathlib.Path(name).unlink()
     t.equal(code, 3)
     t.end()
 
 
-@test("extras: assertions-count opt-out per entry")
+@test('extras: assertions-count opt-out per entry')
 def _(t):
     set_validations(
-        {"check_assertions_count": True, "check_duplicates": False, "check_scopes": False}
+        {'check_assertions_count': True, 'check_duplicates': False, 'check_scopes': False}
     )
     tests = [
         TestCase(
-            message="scope: many",
+            message='scope: many',
             fn=_noop,
-            at="a.py:1",
-            validations={"check_assertions_count": False},
+            at='a.py:1',
+            validations={'check_assertions_count': False},
         ),
     ]
     v = create_validator(tests=tests)
-    result = v("scope: many", assertions_count=5)
-    set_validations({"check_assertions_count": False})
+    result = v('scope: many', assertions_count=5)
+    set_validations({'check_assertions_count': False})
     reset_validations()
     expected = []
     t.deep_equal(result, expected)
     t.end()
 
 
-@test("extras: progress bar stream selection matrix")
+@test('extras: progress bar stream selection matrix')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
@@ -492,29 +492,29 @@ def _(t):
                 else:
                     os.environ[k] = v
 
-    s0 = stream_for({"TAPIFY_PROGRESS_BAR": "0"})
-    s1 = stream_for({"TAPIFY_PROGRESS_BAR": "1"})
+    s0 = stream_for({'TAPIFY_PROGRESS_BAR': '0'})
+    s1 = stream_for({'TAPIFY_PROGRESS_BAR': '1'})
     t.ok(s0 is not sys.stderr and s1 is sys.stderr)
     t.end()
 
 
-@test("extras: progress bar non-CI all-pass end")
+@test('extras: progress bar non-CI all-pass end')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
-    saved = os.environ.pop("CI", None)
+    saved = os.environ.pop('CI', None)
     try:
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-        t.ok("# ✅ ok" in out and "# fail" not in out)
+        t.ok('# ✅ ok' in out and '# fail' not in out)
     finally:
         if saved is not None:
-            os.environ["CI"] = saved
+            os.environ['CI'] = saved
     t.end()
 
 
-@test("extras: global extend direct call merges")
+@test('extras: global extend direct call merges')
 def _(t):
     supertape.reset()
 
@@ -522,23 +522,23 @@ def _(t):
         t2.ok(True)
         t2.end()
 
-    ext = supertape.test.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
-    ext("scope: gdirect", fn)
+    ext = supertape.test.extend({'pos': lambda ops: lambda x: ops['ok'](x > 0)})
+    ext('scope: gdirect', fn)
     messages = [e.message for e in supertape.get_tests()]
-    result = "scope: gdirect" in messages and bool(supertape.get_tests()[-1].extensions)
+    result = 'scope: gdirect' in messages and bool(supertape.get_tests()[-1].extensions)
     supertape.reset()
     t.ok(result)
     t.end()
 
 
-@test("extras: get_stream enough tests no ci")
+@test('extras: get_stream enough tests no ci')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
-    saved = {k: os.environ.get(k) for k in ("CI", "TAPIFY_PROGRESS_BAR")}
-    os.environ.pop("CI", None)
-    os.environ.pop("TAPIFY_PROGRESS_BAR", None)
-    os.environ["TAPIFY_PROGRESS_BAR_MIN"] = "10"
+    saved = {k: os.environ.get(k) for k in ('CI', 'TAPIFY_PROGRESS_BAR')}
+    os.environ.pop('CI', None)
+    os.environ.pop('TAPIFY_PROGRESS_BAR', None)
+    os.environ['TAPIFY_PROGRESS_BAR_MIN'] = '10'
     try:
         result = fpb._get_stream(total=50)
         t.equal(result, sys.stderr)
@@ -548,46 +548,46 @@ def _(t):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-        os.environ.pop("TAPIFY_PROGRESS_BAR_MIN", None)
+        os.environ.pop('TAPIFY_PROGRESS_BAR_MIN', None)
     t.end()
 
 
-@test("extras: progress bar create_formatter ci end")
+@test('extras: progress bar create_formatter ci end')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
-    saved = os.environ.get("CI")
-    os.environ["CI"] = "1"
+    saved = os.environ.get('CI')
+    os.environ['CI'] = '1'
     try:
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-        t.ok("# ✅ ok" in out)
+        t.ok('# ✅ ok' in out)
     finally:
         if saved is None:
-            os.environ.pop("CI", None)
+            os.environ.pop('CI', None)
         else:
-            os.environ["CI"] = saved
+            os.environ['CI'] = saved
     t.end()
 
 
-@test("extras: create_test extended registers through merge")
+@test('extras: create_test extended registers through merge')
 def _(t):
     buf = io.StringIO()
-    t_fn, _, run = supertape.create_test(test_format="tap", stream=buf)
-    base = t_fn.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
+    t_fn, _, run = supertape.create_test(test_format='tap', stream=buf)
+    base = t_fn.extend({'pos': lambda ops: lambda x: ops['ok'](x > 0)})
 
     def fn(t2):
         t2.pos(3)
         t2.end()
 
-    base("scope: merged", fn)
+    base('scope: merged', fn)
     run()
-    t.match(buf.getvalue(), r"ok 1")
+    t.match(buf.getvalue(), r'ok 1')
     t.end()
 
 
-@test("extras: harness flush skipped for streams without flush")
+@test('extras: harness flush skipped for streams without flush')
 def _(t):
     class NoFlush:
         def __init__(self):
@@ -598,32 +598,32 @@ def _(t):
 
     class M:
         def start(self, event):
-            return f"total={event.total}"
+            return f'total={event.total}'
 
     sink = NoFlush()
     h = Harness(M(), sink)
-    h.write("start", {"total": 2})
-    expected = ["total=2"]
+    h.write('start', {'total': 2})
+    expected = ['total=2']
     t.deep_equal(sink.data, expected)
     t.end()
 
 
-@test("extras: progress bar fail with diff output")
+@test('extras: progress bar fail with diff output')
 def _(t):
     from tapify.formatters import progress_bar as fpb
 
     fmt = fpb.create_formatter()
     fmt.start(StartEvent(total=1))
-    fmt.test(TestEvent(test="scope: diff"))
+    fmt.test(TestEvent(test='scope: diff'))
     fmt.fail(
         FailEvent(
-            at="a.py:1",
+            at='a.py:1',
             count=1,
-            message="m",
-            operator="equal",
-            output="      diff: |-\n        - 1",
+            message='m',
+            operator='equal',
+            output='      diff: |-\n        - 1',
         )
     )
     out = fmt.end(EndEvent(count=1, passed=0, failed=1, skipped=0))
-    t.match(out, r"diff: \|-")
+    t.match(out, r'diff: \|-')
     t.end()

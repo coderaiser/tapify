@@ -13,9 +13,9 @@ class Validations(TypedDict, total=False):
 
 def default_validations() -> Validations:
     return {
-        "check_duplicates": True,
-        "check_scopes": True,
-        "check_assertions_count": True,
+        'check_duplicates': True,
+        'check_scopes': True,
+        'check_assertions_count': True,
     }
 
 
@@ -26,6 +26,6 @@ class TestCase:
     skip: bool = False
     only: bool = False
     extensions: dict = field(default_factory=dict)
-    at: str = ""
+    at: str = ''
     validations: Validations = field(default_factory=default_validations)
     timeout: int | None = None

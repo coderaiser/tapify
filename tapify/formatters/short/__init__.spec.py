@@ -16,51 +16,51 @@ def _run(fn_map) -> str:
     return buf.getvalue()
 
 
-@test("formatter_short: fail omits stack block")
+@test('formatter_short: fail omits stack block')
 def _(t):
     def bad(t2):
         t2.ok(False)
         t2.end()
 
-    out = _run({"scope: bad": bad})
-    t.ok(bool(re.search(r"not ok 1 should be truthy", out)) and not re.search(r"stack: \|-", out))
+    out = _run({'scope: bad': bad})
+    t.ok(bool(re.search(r'not ok 1 should be truthy', out)) and not re.search(r'stack: \|-', out))
     t.end()
 
 
-@test("formatter_short: passes look like tap")
+@test('formatter_short: passes look like tap')
 def _(t):
     def good(t2):
         t2.ok(True)
         t2.end()
 
-    out = _run({"scope: good": good})
-    t.match(out, r"ok 1 should be truthy")
+    out = _run({'scope: good': good})
+    t.match(out, r'ok 1 should be truthy')
     t.end()
 
 
-@test("formatter_short: custom output replaces yaml block")
+@test('formatter_short: custom output replaces yaml block')
 def _(t):
     result = formatter_short.create_formatter().fail(
         FailEvent(
-            at="at a.py:1",
+            at='at a.py:1',
             count=1,
-            message="boom",
-            operator="equal",
+            message='boom',
+            operator='equal',
             result=1,
             expected=2,
-            output="      diff: |-",
+            output='      diff: |-',
         )
     )
-    expected = "\n".join(
+    expected = '\n'.join(
         [
-            "not ok 1 boom",
-            "  ---",
-            "    operator: equal",
-            "      diff: |-",
-            "    at a.py:1",
-            "  ...",
-            "",
+            'not ok 1 boom',
+            '  ---',
+            '    operator: equal',
+            '      diff: |-',
+            '    at a.py:1',
+            '  ...',
+            '',
         ]
     )
-    t.equal(result, expected + "\n")
+    t.equal(result, expected + '\n')
     t.end()

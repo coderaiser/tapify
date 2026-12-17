@@ -6,171 +6,171 @@ from tapify.operators import fail as op_fail
 from tapify.runner_state import RunnerState
 
 
-@test("operators: ok: truthy passes")
+@test('operators: ok: truthy passes')
 def _(t):
-    t.ok(ok("x")["is"])
+    t.ok(ok('x')['is'])
     t.end()
 
 
-@test("operators: ok: empty string fails")
+@test('operators: ok: empty string fails')
 def _(t):
-    t.not_ok(ok("")["is"])
+    t.not_ok(ok('')['is'])
     t.end()
 
 
-@test("operators: not_ok: falsy passes")
+@test('operators: not_ok: falsy passes')
 def _(t):
-    t.ok(not_ok(0)["is"])
+    t.ok(not_ok(0)['is'])
     t.end()
 
 
-@test("operators: equal: same type and value passes")
+@test('operators: equal: same type and value passes')
 def _(t):
-    t.ok(equal(1, 1)["is"])
+    t.ok(equal(1, 1)['is'])
     t.end()
 
 
-@test("operators: equal: different types fail even when == is true")
+@test('operators: equal: different types fail even when == is true')
 def _(t):
-    t.not_ok(equal(1, True)["is"])
+    t.not_ok(equal(1, True)['is'])
     t.end()
 
 
-@test("operators: equal: produces output on failure")
+@test('operators: equal: produces output on failure')
 def _(t):
-    t.ok(bool(equal(1, 2)["output"]))
+    t.ok(bool(equal(1, 2)['output']))
     t.end()
 
 
-@test("operators: equal: lists with same content but different identity pass")
+@test('operators: equal: lists with same content but different identity pass')
 def _(t):
-    a = [1, 2, {"x": 3}]
-    b = [1, 2, {"x": 3}]
+    a = [1, 2, {'x': 3}]
+    b = [1, 2, {'x': 3}]
     expected = (False, True)
-    t.deep_equal((a is b, equal(a, b)["is"]), expected)
+    t.deep_equal((a is b, equal(a, b)['is']), expected)
     t.end()
 
 
-@test("operators: equal: dicts with same content but different identity pass")
+@test('operators: equal: dicts with same content but different identity pass')
 def _(t):
-    a = {"k": [1, 2]}
-    b = {"k": [1, 2]}
+    a = {'k': [1, 2]}
+    b = {'k': [1, 2]}
     expected = (False, True)
-    t.deep_equal((a is b, equal(a, b)["is"]), expected)
+    t.deep_equal((a is b, equal(a, b)['is']), expected)
     t.end()
 
 
-@test("operators: equal: nested type mismatch inside list is not caught (shallow)")
+@test('operators: equal: nested type mismatch inside list is not caught (shallow)')
 def _(t):
     # equal() only checks the top-level type; nested bool/int mix still
     # compares as equal — this is the documented, shallow contract.
-    t.ok(equal([1, True], [1, 1])["is"])
+    t.ok(equal([1, True], [1, 1])['is'])
     t.end()
 
 
-@test("operators: deep_equal: nested type mismatch inside a list is caught")
+@test('operators: deep_equal: nested type mismatch inside a list is caught')
 def _(t):
-    t.not_ok(deep_equal([1, True], [1, 1])["is"])
+    t.not_ok(deep_equal([1, True], [1, 1])['is'])
     t.end()
 
 
-@test("operators: deep_equal: nested type mismatch inside a dict value is caught")
+@test('operators: deep_equal: nested type mismatch inside a dict value is caught')
 def _(t):
-    t.not_ok(deep_equal({"a": [1, True]}, {"a": [1, 1]})["is"])
+    t.not_ok(deep_equal({'a': [1, True]}, {'a': [1, 1]})['is'])
     t.end()
 
 
-@test("operators: deep_equal: equal dicts pass")
+@test('operators: deep_equal: equal dicts pass')
 def _(t):
-    t.ok(deep_equal({"a": 1}, {"a": 1})["is"])
+    t.ok(deep_equal({'a': 1}, {'a': 1})['is'])
     t.end()
 
 
-@test("operators: deep_equal: different dicts fail")
+@test('operators: deep_equal: different dicts fail')
 def _(t):
-    t.not_ok(deep_equal({"a": 1}, {"a": 2})["is"])
+    t.not_ok(deep_equal({'a': 1}, {'a': 2})['is'])
     t.end()
 
 
-@test("operators: match: matching pattern passes")
+@test('operators: match: matching pattern passes')
 def _(t):
-    t.ok(match("hello world", r"world")["is"])
+    t.ok(match('hello world', r'world')['is'])
     t.end()
 
 
-@test("operators: match: non-matching pattern fails")
+@test('operators: match: non-matching pattern fails')
 def _(t):
-    t.not_ok(match("hello", r"world")["is"])
+    t.not_ok(match('hello', r'world')['is'])
     t.end()
 
 
-@test("operators: match: bad pattern type fails")
+@test('operators: match: bad pattern type fails')
 def _(t):
-    t.not_ok(match("hello", 42)["is"])
+    t.not_ok(match('hello', 42)['is'])
     t.end()
 
 
-@test("operators: match: bad regex fails")
+@test('operators: match: bad regex fails')
 def _(t):
-    t.not_ok(match("hello", "(")["is"])
+    t.not_ok(match('hello', '(')['is'])
     t.end()
 
 
-@test("operators: not_match inverts match: non-matching pattern passes")
+@test('operators: not_match inverts match: non-matching pattern passes')
 def _(t):
-    t.ok(not_match("hello", r"world")["is"])
+    t.ok(not_match('hello', r'world')['is'])
     t.end()
 
 
-@test("operators: not_match inverts match: matching pattern fails")
+@test('operators: not_match inverts match: matching pattern fails')
 def _(t):
-    t.not_ok(not_match("hello world", r"world")["is"])
+    t.not_ok(not_match('hello world', r'world')['is'])
     t.end()
 
 
-@test("operators: not_match: bad pattern type fails")
+@test('operators: not_match: bad pattern type fails')
 def _(t):
-    t.not_ok(not_match("hello", 42)["is"])
+    t.not_ok(not_match('hello', 42)['is'])
     t.end()
 
 
-@test("operators: not_match: empty pattern fails")
+@test('operators: not_match: empty pattern fails')
 def _(t):
-    t.not_ok(not_match("hello", "")["is"])
+    t.not_ok(not_match('hello', '')['is'])
     t.end()
 
 
-@test("operators: not_match: bad regex fails")
+@test('operators: not_match: bad regex fails')
 def _(t):
-    t.not_ok(not_match("hello", "(")["is"])
+    t.not_ok(not_match('hello', '(')['is'])
     t.end()
 
 
-@test("operators: not_match: bad regex reports the regex error")
+@test('operators: not_match: bad regex reports the regex error')
 def _(t):
-    result = type(not_match("hello", "(")["message"])
+    result = type(not_match('hello', '(')['message'])
     t.equal(result, re.error)
     t.end()
 
 
-@test("operators: not_match: compiled pattern that matches fails")
+@test('operators: not_match: compiled pattern that matches fails')
 def _(t):
-    t.not_ok(not_match("hello world", re.compile("world"))["is"])
+    t.not_ok(not_match('hello world', re.compile('world'))['is'])
     t.end()
 
 
-@test("operators: not_match: bad regex emits a fail event")
+@test('operators: not_match: bad regex emits a fail event')
 def _(t):
     state, events = _state()
-    init_operators(state).not_match("hello", "(")
-    expected = ["fail"]
+    init_operators(state).not_match('hello', '(')
+    expected = ['fail']
     t.deep_equal([event for event, _ in events], expected)
     t.end()
 
 
-@test("operators: fail: is is always False")
+@test('operators: fail: is is always False')
 def _(t):
-    t.not_ok(op_fail(Exception("boom"))["is"])
+    t.not_ok(op_fail(Exception('boom'))['is'])
     t.end()
 
 
@@ -187,61 +187,61 @@ def _state():
     return RunnerState(formatter=Fmt()), events
 
 
-@test("operators: success emits success event")
+@test('operators: success emits success event')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.ok(True)
-    t.equal(events[0][0], "success")
+    t.equal(events[0][0], 'success')
     t.end()
 
 
-@test("operators: failure emits fail event with at")
+@test('operators: failure emits fail event with at')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.ok(False)
     event, data = events[0]
-    expected = ("fail", True, True)
-    t.deep_equal((event, "at" in data, bool(data["error_stack"])), expected)
+    expected = ('fail', True, True)
+    t.deep_equal((event, 'at' in data, bool(data['error_stack'])), expected)
     t.end()
 
 
-@test("operators: double end fails")
+@test('operators: double end fails')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.end()
     ops.end()
-    fails = [e for e in events if e[0] == "fail"]
+    fails = [e for e in events if e[0] == 'fail']
     expected = (1, True)
-    t.deep_equal((len(fails), "couple" in str(fails[0][1]["message"])), expected)
+    t.deep_equal((len(fails), 'couple' in str(fails[0][1]['message'])), expected)
     t.end()
 
 
-@test("operators: assertion after end fails")
+@test('operators: assertion after end fails')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.end()
     ops.ok(True)
-    fails = [e for e in events if e[0] == "fail"]
+    fails = [e for e in events if e[0] == 'fail']
     expected = (1, True)
-    t.deep_equal((len(fails), "after" in str(fails[0][1]["message"])), expected)
+    t.deep_equal((len(fails), 'after' in str(fails[0][1]['message'])), expected)
     t.end()
 
 
-@test("operators: pass operator always succeeds")
+@test('operators: pass operator always succeeds')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
-    ops.pass_("all good")
-    expected = ("success", "all good")
-    t.deep_equal((events[0][0], events[0][1]["message"]), expected)
+    ops.pass_('all good')
+    expected = ('success', 'all good')
+    t.deep_equal((events[0][0], events[0][1]['message']), expected)
     t.end()
 
 
-@test("operators: not_equal passes on difference")
+@test('operators: not_equal passes on difference')
 def _(t):
     from tapify.operators import not_equal
 
@@ -249,27 +249,27 @@ def _(t):
 
     t.deep_equal(
         (
-            not_equal(1, 2)["is"],
-            not_equal(1, 1)["is"],
-            bool(not_equal(1, 1)["output"]),
+            not_equal(1, 2)['is'],
+            not_equal(1, 1)['is'],
+            bool(not_equal(1, 1)['output']),
         ),
         expected,
     )
     t.end()
 
 
-@test("operators: deep equal type mismatch fails")
+@test('operators: deep equal type mismatch fails')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
-    ops.deep_equal({"a": [1, 2]}, {"a": [1, 2]})
+    ops.deep_equal({'a': [1, 2]}, {'a': [1, 2]})
     kinds = [event for event, _ in events]
-    expected = ["success"]
+    expected = ['success']
     t.deep_equal(kinds, expected)
     t.end()
 
 
-@test("operators: closed state short-circuits operator calls")
+@test('operators: closed state short-circuits operator calls')
 def _(t):
     state, events = _state()
     state.closed = True
@@ -281,17 +281,17 @@ def _(t):
     t.end()
 
 
-@test("operators: comment emits stripped comment lines")
+@test('operators: comment emits stripped comment lines')
 def _(t):
     state, events = _state()
     ops = init_operators(state)
-    ops.comment("# hello")
-    expected = [("comment", {"message": "hello"})]
+    ops.comment('# hello')
+    expected = [('comment', {'message': 'hello'})]
     t.deep_equal(events, expected)
     t.end()
 
 
-@test("operators: an unknown attribute raises AttributeError")
+@test('operators: an unknown attribute raises AttributeError')
 def _(t):
     state, _events = _state()
     ops = init_operators(state)
@@ -304,36 +304,36 @@ def _(t):
     t.end()
 
 
-@test("operators: deep_equal: equal paths in a list are equal even if one caches its string")
+@test('operators: deep_equal: equal paths in a list are equal even if one caches its string')
 def _(t):
     import pathlib
 
-    first = pathlib.Path("/tmp/a.spec.py")
-    second = pathlib.Path("/tmp/a.spec.py")
+    first = pathlib.Path('/tmp/a.spec.py')
+    second = pathlib.Path('/tmp/a.spec.py')
     str(first)
-    t.ok(deep_equal([first], [second])["is"])
+    t.ok(deep_equal([first], [second])['is'])
     t.end()
 
 
-@test("operators: deep_equal: different paths in a list are different")
+@test('operators: deep_equal: different paths in a list are different')
 def _(t):
     import pathlib
 
-    t.not_ok(deep_equal([pathlib.Path("/a")], [pathlib.Path("/b")])["is"])
+    t.not_ok(deep_equal([pathlib.Path('/a')], [pathlib.Path('/b')])['is'])
     t.end()
 
 
-@test("operators: deep_equal: equal generic aliases are equal")
+@test('operators: deep_equal: equal generic aliases are equal')
 def _(t):
     from collections.abc import Callable
 
-    t.ok(deep_equal({"fn": Callable[..., int]}, {"fn": Callable[..., int]})["is"])
+    t.ok(deep_equal({'fn': Callable[..., int]}, {'fn': Callable[..., int]})['is'])
     t.end()
 
 
-@test("operators: deep_equal: different generic aliases are different")
+@test('operators: deep_equal: different generic aliases are different')
 def _(t):
     from collections.abc import Callable
 
-    t.not_ok(deep_equal({"fn": Callable[..., int]}, {"fn": Callable[..., str]})["is"])
+    t.not_ok(deep_equal({'fn': Callable[..., int]}, {'fn': Callable[..., str]})['is'])
     t.end()

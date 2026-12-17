@@ -26,7 +26,7 @@ class Options(TypedDict, total=False):
 
 
 def _default_options() -> Options:
-    return {"format": "tap"}
+    return {'format': 'tap'}
 
 
 @dataclass(slots=True)
@@ -60,7 +60,7 @@ def reset(*, state: SupertapeState = _default_state) -> None:
     state.reset()
 
 
-TestFunction = TypeVar("TestFunction", bound=Callable[..., object])
+TestFunction = TypeVar('TestFunction', bound=Callable[..., object])
 
 
 class TestFn:
@@ -89,8 +89,8 @@ class TestFn:
     def __call__(self, message: str, fn=None, **options):
         if self._extensions:
             merged = dict(self._extensions)
-            merged.update(options.pop("extensions", {}))
-            options["extensions"] = merged
+            merged.update(options.pop('extensions', {}))
+            options['extensions'] = merged
         return self._register(message, fn, **options)
 
     @overload
@@ -113,7 +113,7 @@ class TestFn:
     def skip(self, message: str, fn=None, **options):
         return self(message, fn, skip=True, **options)
 
-    def extend(self, extensions: dict) -> "TestFn":
+    def extend(self, extensions: dict) -> 'TestFn':
         merged = dict(self._extensions)
         merged.update(extensions)
         return TestFn(self._register, merged)
@@ -147,9 +147,9 @@ def _register_in(  # noqa: PLR0913 - One keyword per option of a test case.
                 validations=validations
                 if validations is not None
                 else {
-                    "check_duplicates": check_duplicates,
-                    "check_scopes": check_scopes,
-                    "check_assertions_count": check_assertions_count,
+                    'check_duplicates': check_duplicates,
+                    'check_scopes': check_scopes,
+                    'check_assertions_count': check_assertions_count,
                 },
                 timeout=config.timeout() if timeout is None else timeout,
             )
@@ -206,7 +206,7 @@ def stub(overrides: dict) -> Callable[[TestFunction], TestFunction]:
     """
 
     def decorator(fn: TestFunction) -> TestFunction:
-        return cast("TestFunction", _StubProxy(fn, overrides))
+        return cast('TestFunction', _StubProxy(fn, overrides))
 
     return decorator
 
@@ -220,7 +220,7 @@ def _create_local_test(tests: list) -> TestFn:
 
 
 def create_test(
-    *, test_format: str = "tap", formatter=None, stream: TextIO | None = None
+    *, test_format: str = 'tap', formatter=None, stream: TextIO | None = None
 ) -> tuple[TestFn, TextIO, Callable[[], None]]:
     """Return (test_fn, stream, run).
 
@@ -241,14 +241,14 @@ def create_test(
 
 def create_stream(*, state: SupertapeState = _default_state):
     """Return the harness of the current format. The CLI pipes it to stdout."""
-    harness, _ = create_formatter(state.options.get("format", "tap"))
+    harness, _ = create_formatter(state.options.get('format', 'tap'))
     return harness
 
 
 def run(*, state: SupertapeState = _default_state):
     """Run all test cases of one state. Return the result as a dict."""
-    harness, facade = create_formatter(state.options.get("format", "tap"))
-    quiet = state.options.get("quiet", False)
-    stream = io.StringIO() if quiet else (state.options.get("stream") or sys.stdout)
+    harness, facade = create_formatter(state.options.get('format', 'tap'))
+    quiet = state.options.get('quiet', False)
+    stream = io.StringIO() if quiet else (state.options.get('stream') or sys.stdout)
     harness.pipe(stream)
     return asyncio.run(run_tests(state.tests, formatter=facade))

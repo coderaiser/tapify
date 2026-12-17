@@ -19,7 +19,7 @@ from tapify.formatter.event import (
 from tapify.formatters import progress_bar as fpb
 from tapify.supertape import create_test
 
-_Result = TypeVar("_Result")
+_Result = TypeVar('_Result')
 
 
 def _with_env(env: dict[str, str | None], fn: Callable[[], _Result]) -> _Result:
@@ -48,71 +48,71 @@ def _run(fn_map, env=None) -> str:
         run()
         return buf.getvalue()[1:]  # strip leading \r
 
-    return _with_env(env or {"CI": "1"}, _inner)
+    return _with_env(env or {'CI': '1'}, _inner)
 
 
-@test("formatter_progress_bar: CI mode shows TAP header")
+@test('formatter_progress_bar: CI mode shows TAP header')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn}, env={"CI": "1"})
-    t.match(result, r"TAP version 13")
+    result = _run({'scope: x': fn}, env={'CI': '1'})
+    t.match(result, r'TAP version 13')
     t.end()
 
 
-@test("formatter_progress_bar: failure shows test name")
+@test('formatter_progress_bar: failure shows test name')
 def _(t):
     def fn(t2):
         t2.ok(False)
         t2.end()
 
-    result = _run({"scope: failing": fn}, env={"CI": "1"})
-    t.match(result, r"# scope: failing")
+    result = _run({'scope: failing': fn}, env={'CI': '1'})
+    t.match(result, r'# scope: failing')
     t.end()
 
 
-@test("formatter_progress_bar: failure line uses emoji prefix")
+@test('formatter_progress_bar: failure line uses emoji prefix')
 def _(t):
     def fn(t2):
         t2.ok(False)
         t2.end()
 
-    result = _run({"scope: x": fn}, env={"CI": "1"})
-    t.match(result, r"❌ not ok 1")
+    result = _run({'scope: x': fn}, env={'CI': '1'})
+    t.match(result, r'❌ not ok 1')
     t.end()
 
 
-@test("formatter_progress_bar: passing tests print no per-test line")
+@test('formatter_progress_bar: passing tests print no per-test line')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn}, env={"CI": "1"})
-    t.not_match(result, r"^ok 1")
+    result = _run({'scope: x': fn}, env={'CI': '1'})
+    t.not_match(result, r'^ok 1')
     t.end()
 
 
-@test("formatter_progress_bar: all-pass end shows ok emoji")
+@test('formatter_progress_bar: all-pass end shows ok emoji')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn}, env={"CI": "1"})
-    t.match(result, r"✅")
+    result = _run({'scope: x': fn}, env={'CI': '1'})
+    t.match(result, r'✅')
     t.end()
 
 
-@test("formatter_progress_bar: skip shows warning emoji")
+@test('formatter_progress_bar: skip shows warning emoji')
 def _(t):
     def _inner():
         buf = io.StringIO()
         t_fn, _, run = create_test(formatter=fpb, stream=buf)
 
-        @t_fn.skip("scope: skipped")
+        @t_fn.skip('scope: skipped')
         def fn(t2):
             t2.ok(True)
             t2.end()
@@ -120,39 +120,39 @@ def _(t):
         run()
         return buf.getvalue()[1:]
 
-    result = _with_env({"CI": "1"}, _inner)
-    t.match(result, r"⚠️")
+    result = _with_env({'CI': '1'}, _inner)
+    t.match(result, r'⚠️')
     t.end()
 
 
-@test("formatter_progress_bar: no-stack omits stack trace")
+@test('formatter_progress_bar: no-stack omits stack trace')
 def _(t):
     def fn(t2):
         t2.ok(False)
         t2.end()
 
-    result = _run({"scope: x": fn}, env={"CI": "1", "TAPIFY_PROGRESS_BAR_STACK": "0"})
-    t.not_match(result, r"stack: \|-")
+    result = _run({'scope: x': fn}, env={'CI': '1', 'TAPIFY_PROGRESS_BAR_STACK': '0'})
+    t.not_match(result, r'stack: \|-')
     t.end()
 
 
-@test("formatter_progress_bar: _get_stream returns devnull when CI=1")
+@test('formatter_progress_bar: _get_stream returns devnull when CI=1')
 def _(t):
     def _inner():
         stream = fpb._get_stream(total=200)
         t.not_equal(stream, sys.stderr)
 
-    _with_env({"CI": "1", "TAPIFY_PROGRESS_BAR": None}, _inner)
+    _with_env({'CI': '1', 'TAPIFY_PROGRESS_BAR': None}, _inner)
     t.end()
 
 
-@test("formatter_progress_bar: _get_stream returns stderr when forced on")
+@test('formatter_progress_bar: _get_stream returns stderr when forced on')
 def _(t):
     def _inner():
         stream = fpb._get_stream(total=1)
         t.equal(stream, sys.stderr)
 
-    _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner)
+    _with_env({'TAPIFY_PROGRESS_BAR': '1', 'COLUMNS': '200'}, _inner)
     t.end()
 
 
@@ -172,7 +172,7 @@ class _DelegatingStream:
         return getattr(self._stream, name)
 
 
-@test("formatter_progress_bar: _get_stream accepts a stderr that forwards its methods")
+@test('formatter_progress_bar: _get_stream accepts a stderr that forwards its methods')
 def _(t):
     wrapped = _DelegatingStream(io.StringIO())
     saved = sys.stderr
@@ -182,7 +182,7 @@ def _(t):
         return fpb._get_stream(total=1)
 
     try:
-        stream = _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner)
+        stream = _with_env({'TAPIFY_PROGRESS_BAR': '1', 'COLUMNS': '200'}, _inner)
     finally:
         sys.stderr = saved
 
@@ -190,47 +190,47 @@ def _(t):
     t.end()
 
 
-@test("formatter_progress_bar: _get_stream force off wins")
+@test('formatter_progress_bar: _get_stream force off wins')
 def _(t):
     def _inner():
         stream = fpb._get_stream(total=500)
         t.not_equal(stream, sys.stderr)
 
-    _with_env({"TAPIFY_PROGRESS_BAR": "0", "CI": None}, _inner)
+    _with_env({'TAPIFY_PROGRESS_BAR': '0', 'CI': None}, _inner)
     t.end()
 
 
-@test("formatter_progress_bar: jetbrains adds a space")
+@test('formatter_progress_bar: jetbrains adds a space')
 def _(t):
     def _inner():
         result = fpb._format_ok()
-        t.equal(result, "# ✅  ok")
+        t.equal(result, '# ✅  ok')
 
-    _with_env({"TERMINAL_EMULATOR": "JetBrains-JediTerm"}, _inner)
+    _with_env({'TERMINAL_EMULATOR': 'JetBrains-JediTerm'}, _inner)
     t.end()
 
 
-@test("formatter_progress_bar: create_formatter protocol works")
+@test('formatter_progress_bar: create_formatter protocol works')
 def _(t):
-    formatter = fpb.create_formatter("#ff0000")
+    formatter = fpb.create_formatter('#ff0000')
     formatter.start(StartEvent(total=1))
     out = formatter.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-    t.ok(out.startswith("\r") and "TAP version 13" in out)
+    t.ok(out.startswith('\r') and 'TAP version 13' in out)
     t.end()
 
 
-@test("formatter_progress_bar: non-CI bar renders and buffers")
+@test('formatter_progress_bar: non-CI bar renders and buffers')
 def _(t):
-    saved = {k: os.environ.get(k) for k in ("CI", "TAPIFY_PROGRESS_BAR")}
-    os.environ.pop("CI", None)
-    os.environ["TAPIFY_PROGRESS_BAR"] = "1"
+    saved = {k: os.environ.get(k) for k in ('CI', 'TAPIFY_PROGRESS_BAR')}
+    os.environ.pop('CI', None)
+    os.environ['TAPIFY_PROGRESS_BAR'] = '1'
     captured = io.StringIO()
     orig_stderr = sys.stderr
     sys.stderr = captured
     try:
-        fmt = fpb.create_formatter("#f9d472")
+        fmt = fpb.create_formatter('#f9d472')
         fmt.start(StartEvent(total=1))
-        fmt.test(TestEvent(test="scope: bar"))
+        fmt.test(TestEvent(test='scope: bar'))
 
         def bad(t2):
             t2.ok(False)
@@ -238,22 +238,22 @@ def _(t):
 
         fmt.fail(
             FailEvent(
-                at="at file.py:1",
+                at='at file.py:1',
                 count=1,
-                message="bad thing",
-                operator="ok",
+                message='bad thing',
+                operator='ok',
                 result=False,
                 expected=True,
-                output="",
-                error_stack="stack here",
+                output='',
+                error_stack='stack here',
             )
         )
         fmt.test_end(TestEndEvent(count=1, total=1))
         out = fmt.end(EndEvent(count=1, passed=0, failed=1, skipped=1))
         ok = all(
-            re.search(p, out) for p in (r"# scope: bar", r"bad thing", r"⚠️ skip 1", r"# ❌ fail 1")
+            re.search(p, out) for p in (r'# scope: bar', r'bad thing', r'⚠️ skip 1', r'# ❌ fail 1')
         )
-        t.ok(ok and captured.getvalue().startswith("\r") and "█" in captured.getvalue())
+        t.ok(ok and captured.getvalue().startswith('\r') and '█' in captured.getvalue())
     finally:
         sys.stderr = orig_stderr
         for k, v in saved.items():
@@ -264,7 +264,7 @@ def _(t):
     t.end()
 
 
-@test("formatter_progress_bar: color functions")
+@test('formatter_progress_bar: color functions')
 def _(t):
     class _NoTty(io.StringIO):
         @override
@@ -274,19 +274,19 @@ def _(t):
     orig = sys.stderr
     sys.stderr = _NoTty()
     try:
-        identity = fpb._color_fn("#ff0000")
-        named = fpb._color_fn("red")
-        unknown = fpb._color_fn("chartreuse")
+        identity = fpb._color_fn('#ff0000')
+        named = fpb._color_fn('red')
+        unknown = fpb._color_fn('chartreuse')
     finally:
         sys.stderr = orig
-    results = (identity("x"), named("x"), unknown("x"), fpb._devnull().__class__.__name__)
-    expected = ("x", "x", "x", "_Devnull")
+    results = (identity('x'), named('x'), unknown('x'), fpb._devnull().__class__.__name__)
+    expected = ('x', 'x', 'x', '_Devnull')
     # not a tty → no colors
     t.deep_equal(results, expected)
     t.end()
 
 
-@test("formatter_progress_bar: color functions emit ansi on a tty")
+@test('formatter_progress_bar: color functions emit ansi on a tty')
 def _(t):
     class _Tty(io.StringIO):
         @override
@@ -296,31 +296,31 @@ def _(t):
     orig = sys.stderr
     sys.stderr = _Tty()
     try:
-        named = fpb._color_fn("red")
+        named = fpb._color_fn('red')
     finally:
         sys.stderr = orig
-    result = named("x")
-    t.equal(result, "\x1b[31mx\x1b[39m")
+    result = named('x')
+    t.equal(result, '\x1b[31mx\x1b[39m')
     t.end()
 
 
-@test("formatter_progress_bar: comment is buffered")
+@test('formatter_progress_bar: comment is buffered')
 def _(t):
     fmt = fpb.create_formatter()
     fmt.start(StartEvent(total=1))
-    result = fmt.comment(CommentEvent(message="note"))
+    result = fmt.comment(CommentEvent(message='note'))
     out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-    t.ok(result is None and "# note" in out)
+    t.ok(result is None and '# note' in out)
     t.end()
 
 
-@test("formatter_progress_bar: devnull swallows writes")
+@test('formatter_progress_bar: devnull swallows writes')
 def _(t):
-    t.not_ok(fpb._devnull().write("ignored"))
+    t.not_ok(fpb._devnull().write('ignored'))
     t.end()
 
 
-@test("formatter_progress_bar: devnull swallows flush and is never a tty")
+@test('formatter_progress_bar: devnull swallows flush and is never a tty')
 def _(t):
     stream = fpb._devnull()
     expected = (None, False)
@@ -328,52 +328,30 @@ def _(t):
     t.end()
 
 
-@test("formatter_progress_bar: end does not write to stderr directly")
+@test('formatter_progress_bar: end does not write to stderr directly')
 def _(t):
     captured = io.StringIO()
     orig = sys.stderr
     sys.stderr = captured
     try:
-        fmt = fpb.create_formatter("#f9d472")
+        fmt = fpb.create_formatter('#f9d472')
         fmt.start(StartEvent(total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     finally:
         sys.stderr = orig
     # output is returned for the harness to write — never written twice
-    t.ok(out.startswith("\r") and captured.getvalue() == "")
+    t.ok(out.startswith('\r') and captured.getvalue() == '')
     t.end()
 
 
-@test("formatter_progress_bar: payload looks like supertape cliProgress format")
+@test('formatter_progress_bar: payload looks like supertape cliProgress format')
 def _(t):
-    rendered = fpb._render_bar(10, 4, "#f9d472", "scope: x")
-    t.match(rendered, r"40% | 👌 | 4/10 | scope: x")
+    rendered = fpb._render_bar(10, 4, '#f9d472', 'scope: x')
+    t.match(rendered, r'40% | 👌 | 4/10 | scope: x')
     t.end()
 
 
-@test("formatter_progress_bar: payload shows failed count after failure")
-def _(t):
-    class _NoTty(io.StringIO):
-        @override
-        def isatty(self):
-            return False
-
-    orig = sys.stderr
-    sys.stderr = _NoTty()
-    try:
-        fmt = fpb.create_formatter()
-        fmt.start(StartEvent(total=1))
-        fmt.test(TestEvent(test="scope: bad"))
-        fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
-        fmt.test_end(TestEndEvent(count=1, total=1))
-    finally:
-        sys.stderr = orig
-    rendered = fmt.renders[0]
-    t.match(rendered, r" \| 1 \| 1/1 \| scope: bad")
-    t.end()
-
-
-@test("formatter_progress_bar: no 👌 after failure")
+@test('formatter_progress_bar: payload shows failed count after failure')
 def _(t):
     class _NoTty(io.StringIO):
         @override
@@ -385,45 +363,67 @@ def _(t):
     try:
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
-        fmt.test(TestEvent(test="scope: bad"))
-        fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+        fmt.test(TestEvent(test='scope: bad'))
+        fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
         fmt.test_end(TestEndEvent(count=1, total=1))
     finally:
         sys.stderr = orig
     rendered = fmt.renders[0]
-    t.not_match(rendered, r"👌")
+    t.match(rendered, r' \| 1 \| 1/1 \| scope: bad')
     t.end()
 
 
-@test("formatter_progress_bar: failed count resets on next test")
+@test('formatter_progress_bar: no 👌 after failure')
+def _(t):
+    class _NoTty(io.StringIO):
+        @override
+        def isatty(self):
+            return False
+
+    orig = sys.stderr
+    sys.stderr = _NoTty()
+    try:
+        fmt = fpb.create_formatter()
+        fmt.start(StartEvent(total=1))
+        fmt.test(TestEvent(test='scope: bad'))
+        fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
+        fmt.test_end(TestEndEvent(count=1, total=1))
+    finally:
+        sys.stderr = orig
+    rendered = fmt.renders[0]
+    t.not_match(rendered, r'👌')
+    t.end()
+
+
+@test('formatter_progress_bar: failed count resets on next test')
 def _(t):
     fmt = fpb.create_formatter()
     fmt.start(StartEvent(total=2))
-    fmt.test(TestEvent(test="a"))
-    fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+    fmt.test(TestEvent(test='a'))
+    fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
     fmt.test_end(TestEndEvent(count=1, total=2))
-    fmt.test(TestEvent(test="b"))
+    fmt.test(TestEvent(test='b'))
     fmt.test_end(TestEndEvent(count=2, total=2))
     first = fmt.renders[0]
-    t.not_match(first, r"👌")
+    t.not_match(first, r'👌')
     t.end()
 
 
-@test("formatter_progress_bar: 👌 returns on passing test")
+@test('formatter_progress_bar: 👌 returns on passing test')
 def _(t):
     fmt = fpb.create_formatter()
     fmt.start(StartEvent(total=2))
-    fmt.test(TestEvent(test="a"))
-    fmt.fail(FailEvent(at="", count=1, message="m", operator="ok", result=False, expected=True))
+    fmt.test(TestEvent(test='a'))
+    fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
     fmt.test_end(TestEndEvent(count=1, total=2))
-    fmt.test(TestEvent(test="b"))
+    fmt.test(TestEvent(test='b'))
     fmt.test_end(TestEndEvent(count=2, total=2))
     second = fmt.renders[1]
-    t.match(second, r"\| 👌 \|")
+    t.match(second, r'\| 👌 \|')
     t.end()
 
 
-@test("formatter_progress_bar: red count is colored on a tty")
+@test('formatter_progress_bar: red count is colored on a tty')
 def _(t):
     class _Tty(io.StringIO):
         @override
@@ -436,32 +436,32 @@ def _(t):
         colored = fpb.bar_color_red(3)
     finally:
         sys.stderr = orig
-    t.equal(colored, "\x1b[31m3\x1b[39m")
+    t.equal(colored, '\x1b[31m3\x1b[39m')
     t.end()
 
 
-_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+_ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
 
 
-@test("formatter_progress_bar: _visible_len counts wide chars as 2 columns")
+@test('formatter_progress_bar: _visible_len counts wide chars as 2 columns')
 def _(t):
-    result = fpb._visible_len("a👌b")
+    result = fpb._visible_len('a👌b')
     t.equal(result, 4)
     t.end()
 
 
-@test("formatter_progress_bar: rendered bar fits in one terminal line")
+@test('formatter_progress_bar: rendered bar fits in one terminal line')
 def _(t):
     import shutil
 
     columns = shutil.get_terminal_size().columns
-    rendered = fpb._render_bar(10, 4, "#f9d472", "scope: x")
-    visible = fpb._visible_len(_ANSI_RE.sub("", rendered))
+    rendered = fpb._render_bar(10, 4, '#f9d472', 'scope: x')
+    visible = fpb._visible_len(_ANSI_RE.sub('', rendered))
     t.ok(visible < columns)
     t.end()
 
 
-@test("formatter_progress_bar: consecutive renders stay on one line")
+@test('formatter_progress_bar: consecutive renders stay on one line')
 def _(t):
     fmt = fpb.create_formatter()
     fmt.start(StartEvent(total=10))
@@ -479,26 +479,26 @@ def _(t):
 
     import os as _os
 
-    saved = _os.environ.get("TAPIFY_PROGRESS_BAR")
-    _os.environ["TAPIFY_PROGRESS_BAR"] = "1"
+    saved = _os.environ.get('TAPIFY_PROGRESS_BAR')
+    _os.environ['TAPIFY_PROGRESS_BAR'] = '1'
     orig_stderr = sys.stderr
     sys.stderr = _Stream()
     try:
         for i in range(1, 11):
-            fmt.test(TestEvent(test=f"scope: test number {i}"))
+            fmt.test(TestEvent(test=f'scope: test number {i}'))
             fmt.test_end(TestEndEvent(count=i, total=10))
     finally:
         sys.stderr = orig_stderr
         if saved is None:
-            _os.environ.pop("TAPIFY_PROGRESS_BAR", None)
+            _os.environ.pop('TAPIFY_PROGRESS_BAR', None)
         else:
-            _os.environ["TAPIFY_PROGRESS_BAR"] = saved
+            _os.environ['TAPIFY_PROGRESS_BAR'] = saved
     # every update must be a carriage-return redraw, never a wrapped newline
-    t.ok(all("\n" not in chunk for chunk in writes))
+    t.ok(all('\n' not in chunk for chunk in writes))
     t.end()
 
 
-@test("formatter_progress_bar: end clears bar line before output")
+@test('formatter_progress_bar: end clears bar line before output')
 def _(t):
     stderr_writes = []
 
@@ -515,30 +515,30 @@ def _(t):
         def isatty(self):
             return True
 
-    saved = os.environ.get("TAPIFY_PROGRESS_BAR")
-    os.environ["TAPIFY_PROGRESS_BAR"] = "1"
+    saved = os.environ.get('TAPIFY_PROGRESS_BAR')
+    os.environ['TAPIFY_PROGRESS_BAR'] = '1'
     orig_stderr = sys.stderr
     sys.stderr = _FakeTty()
     try:
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
-        fmt.test(TestEvent(test="scope: x"))
+        fmt.test(TestEvent(test='scope: x'))
         fmt.test_end(TestEndEvent(count=1, total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     finally:
         sys.stderr = orig_stderr
         if saved is None:
-            os.environ.pop("TAPIFY_PROGRESS_BAR", None)
+            os.environ.pop('TAPIFY_PROGRESS_BAR', None)
         else:
-            os.environ["TAPIFY_PROGRESS_BAR"] = saved
+            os.environ['TAPIFY_PROGRESS_BAR'] = saved
 
     # the clear sequence must go to stderr, not be embedded in stdout output
-    clear_writes = [w for w in stderr_writes if "\x1b[2K" in w]
-    t.ok(len(clear_writes) > 0 and "\x1b" not in out)
+    clear_writes = [w for w in stderr_writes if '\x1b[2K' in w]
+    t.ok(len(clear_writes) > 0 and '\x1b' not in out)
     t.end()
 
 
-@test("formatter_progress_bar: start hides cursor on tty bar stream")
+@test('formatter_progress_bar: start hides cursor on tty bar stream')
 def _(t):
     writes = []
 
@@ -555,8 +555,8 @@ def _(t):
         def isatty(self):
             return True
 
-    saved = os.environ.get("TAPIFY_PROGRESS_BAR")
-    os.environ["TAPIFY_PROGRESS_BAR"] = "1"
+    saved = os.environ.get('TAPIFY_PROGRESS_BAR')
+    os.environ['TAPIFY_PROGRESS_BAR'] = '1'
     orig_stderr = sys.stderr
     sys.stderr = _FakeTty()
     try:
@@ -565,66 +565,66 @@ def _(t):
     finally:
         sys.stderr = orig_stderr
         if saved is None:
-            os.environ.pop("TAPIFY_PROGRESS_BAR", None)
+            os.environ.pop('TAPIFY_PROGRESS_BAR', None)
         else:
-            os.environ["TAPIFY_PROGRESS_BAR"] = saved
+            os.environ['TAPIFY_PROGRESS_BAR'] = saved
 
-    t.ok(any("\x1b[?25l" in w for w in writes))
+    t.ok(any('\x1b[?25l' in w for w in writes))
     t.end()
 
 
-@test("formatter_progress_bar: _truncate fits limit and marks cut")
+@test('formatter_progress_bar: _truncate fits limit and marks cut')
 def _(t):
-    result = fpb._truncate("hello world", 5)
-    t.equal(result, "hell…")
+    result = fpb._truncate('hello world', 5)
+    t.equal(result, 'hell…')
     t.end()
 
 
-@test("formatter_progress_bar: _truncate keeps short strings")
+@test('formatter_progress_bar: _truncate keeps short strings')
 def _(t):
-    result = fpb._truncate("hi", 5)
-    t.equal(result, "hi")
+    result = fpb._truncate('hi', 5)
+    t.equal(result, 'hi')
     t.end()
 
 
-@test("formatter_progress_bar: _truncate of zero limit is empty")
+@test('formatter_progress_bar: _truncate of zero limit is empty')
 def _(t):
-    t.not_ok(fpb._truncate("anything", 0))
+    t.not_ok(fpb._truncate('anything', 0))
     t.end()
 
 
-@test("formatter_progress_bar: _truncate respects wide char widths")
+@test('formatter_progress_bar: _truncate respects wide char widths')
 def _(t):
-    result = fpb._truncate("a👌b", 3)
-    t.equal(result, "a…")
+    result = fpb._truncate('a👌b', 3)
+    t.equal(result, 'a…')
     t.end()
 
 
-@test("formatter_progress_bar: long test name stays on one terminal line")
+@test('formatter_progress_bar: long test name stays on one terminal line')
 def _(t):
     import shutil
 
     columns = shutil.get_terminal_size().columns
-    long_name = "formatter_progress_bar: a very long failing test name " * 2
-    rendered = fpb._render_bar(100, 1, "#f9d472", long_name)
-    visible = fpb._visible_len(_ANSI_RE.sub("", rendered))
+    long_name = 'formatter_progress_bar: a very long failing test name ' * 2
+    rendered = fpb._render_bar(100, 1, '#f9d472', long_name)
+    visible = fpb._visible_len(_ANSI_RE.sub('', rendered))
     t.ok(visible <= columns - 1)
     t.end()
 
 
-@test("formatter_progress_bar: two formatters keep their own total")
+@test('formatter_progress_bar: two formatters keep their own total')
 def _(t):
     def _inner():
         first = fpb.create_formatter()
         second = fpb.create_formatter()
         first.start(StartEvent(total=2))
         second.start(StartEvent(total=4))
-        first.test(TestEvent(test="scope: a"))
+        first.test(TestEvent(test='scope: a'))
         first.test_end(TestEndEvent(count=1, total=0))
         return first.renders
 
-    rendered = _with_env({"TAPIFY_PROGRESS_BAR": "0"}, _inner)
-    t.match(rendered[-1], r"1/2 \|")
+    rendered = _with_env({'TAPIFY_PROGRESS_BAR': '0'}, _inner)
+    t.match(rendered[-1], r'1/2 \|')
     t.end()
 
 
@@ -633,7 +633,7 @@ class _Tty(io.StringIO):
         return True
 
 
-@test("formatter_progress_bar: a redraw erases the rest of the line in a tty")
+@test('formatter_progress_bar: a redraw erases the rest of the line in a tty')
 def _(t):
     def _inner():
         stream = _Tty()
@@ -642,64 +642,64 @@ def _(t):
         try:
             fmt = fpb.ProgressBarFormatter()
             fmt.start(StartEvent(total=2))
-            fmt.test(TestEvent(test="scope: long name"))
+            fmt.test(TestEvent(test='scope: long name'))
             fmt.test_end(TestEndEvent(count=1, total=2))
             return stream.getvalue()
         finally:
             sys.stderr = orig
 
     t.ok(
-        _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner).endswith(
-            "scope: long name\x1b[K"
+        _with_env({'TAPIFY_PROGRESS_BAR': '1', 'COLUMNS': '200'}, _inner).endswith(
+            'scope: long name\x1b[K'
         )
     )
     t.end()
 
 
-def _bar_size(count, done, name, columns="100"):
+def _bar_size(count, done, name, columns='100'):
     def _inner():
-        rendered = fpb._render_bar(count, done, "#f9d472", name)
-        return len(_ANSI_RE.sub("", rendered).split(" ")[0])
+        rendered = fpb._render_bar(count, done, '#f9d472', name)
+        return len(_ANSI_RE.sub('', rendered).split(' ')[0])
 
-    return _with_env({"COLUMNS": columns}, _inner)
+    return _with_env({'COLUMNS': columns}, _inner)
 
 
-@test("formatter_progress_bar: the bar has a fixed size")
+@test('formatter_progress_bar: the bar has a fixed size')
 def _(t):
-    result = _bar_size(10, 4, "scope: x")
+    result = _bar_size(10, 4, 'scope: x')
     t.equal(result, 40)
     t.end()
 
 
-@test("formatter_progress_bar: the bar keeps its size when the name changes")
+@test('formatter_progress_bar: the bar keeps its size when the name changes')
 def _(t):
-    expected = _bar_size(10, 4, "scope: x")
-    result = _bar_size(10, 4, "scope: " + "x" * 200)
+    expected = _bar_size(10, 4, 'scope: x')
+    result = _bar_size(10, 4, 'scope: ' + 'x' * 200)
     t.equal(result, expected)
     t.end()
 
 
-@test("formatter_progress_bar: the bar keeps its size when the progress changes")
+@test('formatter_progress_bar: the bar keeps its size when the progress changes')
 def _(t):
-    expected = _bar_size(200, 1, "scope: x")
-    result = _bar_size(200, 199, "scope: x")
+    expected = _bar_size(200, 1, 'scope: x')
+    result = _bar_size(200, 199, 'scope: x')
     t.equal(result, expected)
     t.end()
 
 
-@test("formatter_progress_bar: the bar gets smaller in a narrow terminal")
+@test('formatter_progress_bar: the bar gets smaller in a narrow terminal')
 def _(t):
-    result = _bar_size(10, 4, "scope: x", "50")
+    result = _bar_size(10, 4, 'scope: x', '50')
     t.ok(result < 40)
     t.end()
 
 
-@test("formatter_progress_bar: the line fits in a narrow terminal")
+@test('formatter_progress_bar: the line fits in a narrow terminal')
 def _(t):
     def _inner():
-        rendered = fpb._render_bar(10, 4, "#f9d472", "scope: x")
-        return fpb._visible_len(_ANSI_RE.sub("", rendered))
+        rendered = fpb._render_bar(10, 4, '#f9d472', 'scope: x')
+        return fpb._visible_len(_ANSI_RE.sub('', rendered))
 
-    result = _with_env({"COLUMNS": "30"}, _inner)
+    result = _with_env({'COLUMNS': '30'}, _inner)
     t.ok(result < 30)
     t.end()

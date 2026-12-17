@@ -11,38 +11,38 @@ class StartEvent:
 
 @dataclass(frozen=True, slots=True)
 class TestEvent:
-    test: str = ""
+    test: str = ''
 
 
 @dataclass(frozen=True, slots=True)
 class TestEndEvent:
     count: int = 0
     total: int = 0
-    test: str = ""
+    test: str = ''
     failed: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class SuccessEvent:
     count: int = 0
-    message: str = ""
+    message: str = ''
 
 
 @dataclass(frozen=True, slots=True)
 class FailEvent:
-    at: str = ""
+    at: str = ''
     count: int = 0
-    message: str = ""
-    operator: str = ""
+    message: str = ''
+    operator: str = ''
     result: Any = None
     expected: Any = None
-    output: str = ""
-    error_stack: str = ""
+    output: str = ''
+    error_stack: str = ''
 
 
 @dataclass(frozen=True, slots=True)
 class CommentEvent:
-    message: str = ""
+    message: str = ''
 
 
 @dataclass(frozen=True, slots=True)

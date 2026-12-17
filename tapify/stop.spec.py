@@ -11,7 +11,7 @@ class _Signals:
     """Replace signal.signal. The tests run in a thread, and a thread cannot set a handler."""
 
     def __init__(self):
-        self.handler: Any = "previous"
+        self.handler: Any = 'previous'
         self.calls = []
 
     def __call__(self, number, handler):
@@ -21,54 +21,54 @@ class _Signals:
         return previous
 
 
-@test("stop: is_stop is false before Ctrl+C")
+@test('stop: is_stop is false before Ctrl+C')
 def _(t):
-    with mock.patch.object(signal, "signal", _Signals()), stop_on_interrupt() as is_stop:
+    with mock.patch.object(signal, 'signal', _Signals()), stop_on_interrupt() as is_stop:
         result = is_stop()
     t.not_ok(result)
     t.end()
 
 
-@test("stop: Ctrl+C sets is_stop and does not raise")
+@test('stop: Ctrl+C sets is_stop and does not raise')
 def _(t):
     fake = _Signals()
-    with mock.patch.object(signal, "signal", fake), stop_on_interrupt() as is_stop:
+    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt() as is_stop:
         fake.handler(signal.SIGINT, None)
         result = is_stop()
     t.ok(result)
     t.end()
 
 
-@test("stop: the second Ctrl+C interrupts")
+@test('stop: the second Ctrl+C interrupts')
 def _(t):
     fake = _Signals()
-    with mock.patch.object(signal, "signal", fake), stop_on_interrupt():
+    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
         fake.handler(signal.SIGINT, None)
         result = fake.handler
     t.equal(result, signal.default_int_handler)
     t.end()
 
 
-@test("stop: the previous handler comes back")
+@test('stop: the previous handler comes back')
 def _(t):
     fake = _Signals()
-    with mock.patch.object(signal, "signal", fake), stop_on_interrupt():
+    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
         pass
-    t.equal(fake.handler, "previous")
+    t.equal(fake.handler, 'previous')
     t.end()
 
 
-@test("stop: the default handler comes back when the previous one is not from Python")
+@test('stop: the default handler comes back when the previous one is not from Python')
 def _(t):
     fake = _Signals()
     fake.handler = None
-    with mock.patch.object(signal, "signal", fake), stop_on_interrupt():
+    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
         pass
     t.equal(fake.handler, signal.SIG_DFL)
     t.end()
 
 
-@test("stop: a thread that is not the main thread never stops")
+@test('stop: a thread that is not the main thread never stops')
 def _(t):
     results = []
 

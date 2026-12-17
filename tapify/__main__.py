@@ -21,7 +21,7 @@ def main():
         sys.exit(exit_codes.OK)
 
     if args.version:
-        sys.stdout.write(f"v{__version__}\n")
+        sys.stdout.write(f'v{__version__}\n')
         sys.exit(exit_codes.OK)
 
     _configure(args)
@@ -38,7 +38,7 @@ def main():
 
 def _enable_windows_ansi():
     """Enable the ANSI escape codes of a Windows console."""
-    if os.name == "nt":
+    if os.name == 'nt':
         try:
             import colorama  # noqa: PLC0415 - Import colorama on Windows only.
 
@@ -51,9 +51,9 @@ def _configure(args):
     """Apply the validations. Import the required modules. Initialize supertape."""
     set_validations(
         {
-            "check_duplicates": args.check_duplicates,
-            "check_scopes": args.check_scopes,
-            "check_assertions_count": args.check_assertions_count,
+            'check_duplicates': args.check_duplicates,
+            'check_scopes': args.check_scopes,
+            'check_assertions_count': args.check_assertions_count,
         }
     )
 
@@ -66,13 +66,13 @@ def _configure(args):
 
     init(
         {
-            "run": False,
-            "quiet": True,
-            "format": args.format,
-            "stream": sys.stdout,
-            "check_duplicates": args.check_duplicates,
-            "check_scopes": args.check_scopes,
-            "check_assertions_count": args.check_assertions_count,
+            'run': False,
+            'quiet': True,
+            'format': args.format,
+            'stream': sys.stdout,
+            'check_duplicates': args.check_duplicates,
+            'check_scopes': args.check_scopes,
+            'check_assertions_count': args.check_assertions_count,
         }
     )
 
@@ -91,7 +91,7 @@ def _collect_files(patterns: list[str]) -> list[Path]:
                 files.append(candidate)
             continue
         for path in sorted(Path().glob(pattern)):
-            if path not in files and "node_modules" not in path.parts:
+            if path not in files and 'node_modules' not in path.parts:
                 files.append(path)
     return files
 
@@ -110,7 +110,7 @@ def _run(args) -> int:
             return run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
     except KeyboardInterrupt:
         if sys.stderr.isatty():
-            sys.stderr.write("\r\x1b[2K\x1b[?25h")
+            sys.stderr.write('\r\x1b[2K\x1b[?25h')
         return exit_codes.WAS_STOP
     except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())
@@ -124,7 +124,7 @@ def _import_file(path: Path):
     The file "__main__.py" would get the name "__main__".
     Then the import runs main() again, and the recursion does not end.
     """
-    name = f"tapify_spec_{path.stem}"
+    name = f'tapify_spec_{path.stem}'
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise errors.NoModuleSpecError(path)
@@ -153,5 +153,5 @@ Options:
 """)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

@@ -14,13 +14,13 @@ from tapify.formatter.event import (
 
 # event name -> (hook name, event type). The colon of "test:end" becomes an underscore.
 _EVENTS = {
-    "start": ("start", StartEvent),
-    "test": ("test", TestEvent),
-    "test:end": ("test_end", TestEndEvent),
-    "success": ("success", SuccessEvent),
-    "fail": ("fail", FailEvent),
-    "comment": ("comment", CommentEvent),
-    "end": ("end", EndEvent),
+    'start': ('start', StartEvent),
+    'test': ('test', TestEvent),
+    'test:end': ('test_end', TestEndEvent),
+    'success': ('success', SuccessEvent),
+    'fail': ('fail', FailEvent),
+    'comment': ('comment', CommentEvent),
+    'end': ('end', EndEvent),
 }
 
 
@@ -37,7 +37,7 @@ class Harness:
     @staticmethod
     def _prepare(module) -> dict:
         """Fill the missing hooks with no-ops. Support the create_formatter() protocol."""
-        provider = module.create_formatter() if hasattr(module, "create_formatter") else module
+        provider = module.create_formatter() if hasattr(module, 'create_formatter') else module
         return {
             hook_name: getattr(provider, hook_name, None) or _noop
             for hook_name, _ in _EVENTS.values()
@@ -53,9 +53,9 @@ class Harness:
         result = self._hooks[hook_name](from_data(event_type, data))
         if result and self._stream:
             self._write_safe(result)
-            if hasattr(self._stream, "flush"):
+            if hasattr(self._stream, 'flush'):
                 self._stream.flush()
-        if event == "end":
+        if event == 'end':
             self._ended = True
 
     def _write_safe(self, result):
@@ -66,8 +66,8 @@ class Harness:
         try:
             self._stream.write(result)
         except UnicodeEncodeError:
-            encoding = getattr(self._stream, "encoding", None) or "utf-8"
-            safe = result.encode(encoding, errors="replace").decode(encoding)
+            encoding = getattr(self._stream, 'encoding', None) or 'utf-8'
+            safe = result.encode(encoding, errors='replace').decode(encoding)
             self._stream.write(safe)
 
     def pipe(self, stream):

@@ -27,7 +27,7 @@ async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
     counts = Counts()
     total = len(tests)
 
-    formatter.emit("start", {"total": total})
+    formatter.emit('start', {'total': total})
     validate = create_validator(tests=tests)
 
     for test_def in tests:
@@ -43,12 +43,12 @@ async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
         )
 
     result = {
-        "count": counts.count,
-        "failed": counts.failed,
-        "passed": counts.passed,
-        "skipped": skipped,
+        'count': counts.count,
+        'failed': counts.failed,
+        'passed': counts.passed,
+        'skipped': skipped,
     }
-    formatter.emit("end", result)
+    formatter.emit('end', result)
     return result
 
 
@@ -58,7 +58,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
     timeout_ms = int(test_def.timeout or config.timeout())
     timeout_s = 3_000 if is_debug() else timeout_ms / 1000
 
-    formatter.emit("test", {"test": message})
+    formatter.emit('test', {'test': message})
 
     state = RunnerState(formatter=formatter, counts=counts)
 
@@ -78,7 +78,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
         error = e
 
     if timed_out:
-        t.fail(Exception(f"Timed out after {timeout_ms}ms"))
+        t.fail(Exception(f'Timed out after {timeout_ms}ms'))
         t.end()
         state.closed = True
     elif error is not None:
@@ -95,12 +95,12 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
             t.end()
 
     formatter.emit(
-        "test:end",
+        'test:end',
         {
-            "count": counts.count,
-            "total": total,
-            "test": message,
-            "failed": counts.failed,
+            'count': counts.count,
+            'total': total,
+            'test': message,
+            'failed': counts.failed,
         },
     )
 

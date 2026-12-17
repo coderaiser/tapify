@@ -34,7 +34,7 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
         except BaseException as e:  # noqa: BLE001 - Pass every error of the worker to the caller.
             worker_error = e
         finally:
-            q.put(("__done__", {}))
+            q.put(('__done__', {}))
 
     # Keep the raw write. override_stdout replaces it. The output of the formatter
     # must not go through the console-log redirection.
@@ -43,7 +43,7 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
 
     class _RawStream:
         # The harness uses this encoding to replace the characters that it cannot encode.
-        encoding = getattr(stream, "encoding", None)
+        encoding = getattr(stream, 'encoding', None)
 
         @staticmethod
         def write(text):
@@ -64,10 +64,10 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     try:
         while True:
             event, data = q.get()
-            if event == "__done__":
+            if event == '__done__':
                 break
-            if event == "console:log":
-                raw_write(data["message"])
+            if event == 'console:log':
+                raw_write(data['message'])
                 continue
             harness.write(event, data)
     finally:
@@ -98,8 +98,8 @@ def _override_stdout(q):
 def _exit_code(result: dict, is_stop) -> int:
     if is_stop and is_stop():
         return exit_codes.WAS_STOP
-    if result.get("failed"):
+    if result.get('failed'):
         return exit_codes.FAIL
-    if config.check_skipped() and result.get("skipped"):
+    if config.check_skipped() and result.get('skipped'):
         return exit_codes.SKIPPED
     return exit_codes.OK
