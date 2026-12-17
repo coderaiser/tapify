@@ -118,7 +118,9 @@ def _truncate(s: str, limit: int) -> str:
     return out
 
 
+_BAR_SIZE = 40
 _MIN_BAR = 10
+_MIN_NAME = 10
 _MAX_BMP = 0xFFFF
 
 
@@ -130,13 +132,14 @@ def _render_bar(count, done, color, test="", failed=0) -> str:
     percent = int(done * 100 / count)
     failed_part = bar_color_red(failed) if failed else OK
     prefix = f"{percent}% | {failed_part} | {done}/{count} | "
-    bar_width = max(width - _visible_len(prefix) - _visible_len(test) - 2, _MIN_BAR)
-    if _visible_len(prefix) + _visible_len(test) + bar_width + 2 > width:
-        # A long test name does not fit in one row. Cut it.
-        # Then each redraw stays in one line.
-        allowed = width - _visible_len(prefix) - bar_width - 3
-        test = _truncate(test, allowed)
-        bar_width = max(width - _visible_len(prefix) - _visible_len(test) - 2, _MIN_BAR)
+    # The bar has a fixed size, so it does not jump when the name or the progress change.
+    widest = f"100% | {OK} | {count}/{count} | "
+    bar_width = min(_BAR_SIZE, max(width - _visible_len(widest) - _MIN_NAME - 2, _MIN_BAR))
+    # A long test name does not fit in one row. Cut it.
+    # Then each redraw stays in one line.
+    room = width - bar_width - _visible_len(prefix) - 2
+    if _visible_len(test) > room:
+        test = _truncate(test, room)
     filled = int(bar_width * done / count)
     bar = bar_color("█" * filled) + "░" * (bar_width - filled)
     return f"{bar} {prefix}{test}"
