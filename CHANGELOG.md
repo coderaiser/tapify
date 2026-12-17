@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 - 2026-12-17
+
+### Bug Fixes
+
+- formatters: progress_bar: fixed size of the bar
+
+### Maintenance
+
+- uv.lock: remove, always install latest deps
+
 ## 0.2.1 - 2026-12-17
 
 ### Bug Fixes
