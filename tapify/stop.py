@@ -16,7 +16,6 @@ def stop_on_interrupt() -> Generator[Callable[[], bool]]:
     try:
         previous = signal.signal(signal.SIGINT, handler)
     except ValueError:
-        # A signal handler can be set in the main thread only.
         yield lambda: False
         return
 

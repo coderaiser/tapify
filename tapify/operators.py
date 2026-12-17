@@ -172,7 +172,7 @@ def not_match(result, pattern, message='should not match') -> OperatorResult:
 
 
 def end() -> OperatorResult:
-    return {}  # special-cased; never reaches _run()
+    return {}
 
 
 _OPERATORS: dict[str, Callable[..., OperatorResult | None]] = {
@@ -260,7 +260,7 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
                 )
                 return
             state.is_ended = True
-            return  # end() does NOT count as an assertion
+            return
 
         state.assertions_count += 1
 

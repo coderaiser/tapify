@@ -64,7 +64,6 @@ class _Cp1252Stream:
         self.written = []
 
     def write(self, text):
-        # Mirror what a real cp1252 stream does: raise on unencodable chars.
         text.encode(self.encoding)
         self.written.append(text)
 

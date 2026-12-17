@@ -28,7 +28,7 @@ def main():
     files = _collect_files(args.patterns)
 
     if not files:
-        sys.exit(exit_codes.OK)  # no files is not an error
+        sys.exit(exit_codes.OK)
 
     if not args.dry_run:
         _load_modules(files)

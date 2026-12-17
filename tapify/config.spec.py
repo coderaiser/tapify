@@ -7,7 +7,6 @@ from tapify import config, test
 
 _PACKAGE = Path(__file__).parent
 
-# (name, accessor, environment variable, set text, set value, default value)
 _CASES = (
     ('timeout', config.timeout, 'TAPIFY_TIMEOUT', '10', 10, 3000),
     ('check_skipped', config.check_skipped, 'TAPIFY_CHECK_SKIPPED', '1', True, False),

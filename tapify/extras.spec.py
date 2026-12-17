@@ -43,7 +43,7 @@ def _main_run(args):
 
     orig_argv, orig_stdout, orig_stderr = sys.argv, sys.stdout, sys.stderr
     saved_tests = st._default_state.tests
-    st._default_state.tests = []  # isolate: only files imported by main() register
+    st._default_state.tests = []
     sys.argv = ['tapify', *args]
     sys.stdout = io.StringIO()
     sys.stderr = io.StringIO()
@@ -198,7 +198,7 @@ def _(t):
     run()
     out = buf.getvalue()
     expected = (True, True)
-    t.deep_equal(('1..0' in out, '# ok' in out), expected)  # noop emits nothing
+    t.deep_equal(('1..0' in out, '# ok' in out), expected)
     t.end()
 
 
@@ -312,7 +312,7 @@ def _(t):
 
     h = Harness(M())
     h.pipe(None)
-    h.write('start', {'total': 1})  # must not raise
+    h.write('start', {'total': 1})
     t.pass_()
     t.end()
 
