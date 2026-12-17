@@ -152,7 +152,7 @@ def _(t):
         stream = fpb._get_stream(total=1)
         t.equal(stream, sys.stderr)
 
-    _with_env({"TAPIFY_PROGRESS_BAR": "1"}, _inner)
+    _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner)
     t.end()
 
 
@@ -182,7 +182,7 @@ def _(t):
         return fpb._get_stream(total=1)
 
     try:
-        stream = _with_env({"TAPIFY_PROGRESS_BAR": "1"}, _inner)
+        stream = _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner)
     finally:
         sys.stderr = saved
 
@@ -625,4 +625,32 @@ def _(t):
 
     rendered = _with_env({"TAPIFY_PROGRESS_BAR": "0"}, _inner)
     t.match(rendered[-1], r"1/2 \|")
+    t.end()
+
+
+class _Tty(io.StringIO):
+    def isatty(self):
+        return True
+
+
+@test("formatter_progress_bar: a redraw erases the rest of the line in a tty")
+def _(t):
+    def _inner():
+        stream = _Tty()
+        orig = sys.stderr
+        sys.stderr = stream
+        try:
+            fmt = fpb.ProgressBarFormatter()
+            fmt.start(StartEvent(total=2))
+            fmt.test(TestEvent(test="scope: long name"))
+            fmt.test_end(TestEndEvent(count=1, total=2))
+            return stream.getvalue()
+        finally:
+            sys.stderr = orig
+
+    t.ok(
+        _with_env({"TAPIFY_PROGRESS_BAR": "1", "COLUMNS": "200"}, _inner).endswith(
+            "scope: long name\x1b[K"
+        )
+    )
     t.end()
