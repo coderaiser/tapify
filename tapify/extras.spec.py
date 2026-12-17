@@ -101,13 +101,15 @@ def _(t):
 
 @test("extras: main exits INVALID_OPTION for unknown format")
 def _(t):
-    t.equal(_main_run(["-f", "__nope__"]), 4)
+    result = _main_run(["-f", "__nope__"])
+    t.equal(result, 4)
     t.end()
 
 
 @test("extras: main exits UNHANDLED for bad require module")
 def _(t):
-    t.equal(_main_run(["-r", "__not_a_module__"]), 3)
+    result = _main_run(["-r", "__not_a_module__"])
+    t.equal(result, 3)
     t.end()
 
 
@@ -137,9 +139,11 @@ def _(t):
         ),
     ]
     v = create_validator(tests=tests)
-    t.equal(v("scope: d", assertions_count=1), [])
-    set_validations({"check_duplicates": False})
     reset_validations()
+    result = v("scope: d", assertions_count=1)
+    set_validations({"check_duplicates": False})
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -161,7 +165,8 @@ def _(t):
         _OPERATORS["ok"] = orig
     event, data = events[0]
     result = (event, "returns nothing" in str(data["message"]))
-    t.equal(result, ("fail", True))
+    expected = ("fail", True)
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -174,7 +179,8 @@ def _(t):
         bool(not_deep_equal({"a": 1}, {"a": 1})["is"]),
         op_end(),
     )
-    t.equal(results, (False, True, True, False, {}))
+    expected = (False, True, True, False, {})
+    t.deep_equal(results, expected)
     t.end()
 
 
@@ -191,7 +197,8 @@ def _(t):
 
     run()
     out = buf.getvalue()
-    t.equal(("1..0" in out, "# ok" in out), (True, True))  # noop emits nothing
+    expected = (True, True)
+    t.deep_equal(("1..0" in out, "# ok" in out), expected)  # noop emits nothing
     t.end()
 
 
@@ -213,7 +220,8 @@ def _(t):
 
     run()
     out = buf.getvalue()
-    t.equal(("# skip 1" in out, "ok 1" in out), (True, True))
+    expected = (True, True)
+    t.deep_equal(("# skip 1" in out, "ok 1" in out), expected)
     t.end()
 
 
@@ -238,8 +246,9 @@ def _(t):
         bool(messages["scope: go"].only),
         bool(messages["scope: go"].extensions),
     )
-    t.equal(result, (True, True, True))
     supertape.reset()
+    expected = (True, True, True)
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -259,7 +268,8 @@ def _(t):
         "T", (), {"ok": staticmethod(lambda v: None), "mystery": lambda self: seen.append("myst")}
     )()
     result = fn(cast("Tap", fake_t))
-    t.equal((seen, result), (["x", "myst"], "done"))
+    expected = (["x", "myst"], "done")
+    t.deep_equal((seen, result), expected)
     t.end()
 
 
@@ -272,8 +282,9 @@ def _(t):
         t2.end()
 
     supertape.test("scope: direct", fn)
-    t.equal(supertape.get_tests()[-1].message, "scope: direct")
+    result = supertape.get_tests()[-1].message
     supertape.reset()
+    t.equal(result, "scope: direct")
     t.end()
 
 
@@ -353,10 +364,8 @@ def _(t):
         )
     finally:
         sys.stderr = orig
-    t.equal(
-        results,
-        ("\x1b[38;2;255;0;0mx\x1b[39m", "\x1b[31my\x1b[39m", "z"),
-    )
+    expected = ("\x1b[38;2;255;0;0mx\x1b[39m", "\x1b[31my\x1b[39m", "z")
+    t.deep_equal(results, expected)
     t.end()
 
 
@@ -384,7 +393,8 @@ def _(t):
 
 @test("extras: main ignores absolute non-file pattern")
 def _(t):
-    t.equal(_main_run(["/definitely/__missing__.spec.py", "-f", "tap"]), 0)
+    result = _main_run(["/definitely/__missing__.spec.py", "-f", "tap"])
+    t.equal(result, 0)
     t.end()
 
 
@@ -408,7 +418,8 @@ def _(t):
 
 @test("extras: main exits OK with no matched files")
 def _(t):
-    t.equal(_main_run(["__no_files_glob__"]), 0)
+    result = _main_run(["__no_files_glob__"])
+    t.equal(result, 0)
     t.end()
 
 
@@ -453,9 +464,11 @@ def _(t):
         ),
     ]
     v = create_validator(tests=tests)
-    t.equal(v("scope: many", assertions_count=5), [])
+    result = v("scope: many", assertions_count=5)
     set_validations({"check_assertions_count": False})
     reset_validations()
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -512,8 +525,9 @@ def _(t):
     ext = supertape.test.extend({"pos": lambda ops: lambda x: ops["ok"](x > 0)})
     ext("scope: gdirect", fn)
     messages = [e.message for e in supertape.get_tests()]
-    t.ok("scope: gdirect" in messages and bool(supertape.get_tests()[-1].extensions))
+    result = "scope: gdirect" in messages and bool(supertape.get_tests()[-1].extensions)
     supertape.reset()
+    t.ok(result)
     t.end()
 
 
@@ -526,7 +540,8 @@ def _(t):
     os.environ.pop("TAPIFY_PROGRESS_BAR", None)
     os.environ["TAPIFY_PROGRESS_BAR_MIN"] = "10"
     try:
-        t.equal(fpb._get_stream(total=50), sys.stderr)
+        result = fpb._get_stream(total=50)
+        t.equal(result, sys.stderr)
     finally:
         for k, v in saved.items():
             if v is None:
@@ -588,7 +603,8 @@ def _(t):
     sink = NoFlush()
     h = Harness(M(), sink)
     h.write("start", {"total": 2})
-    t.equal(sink.data, ["total=2"])
+    expected = ["total=2"]
+    t.deep_equal(sink.data, expected)
     t.end()
 
 

@@ -33,7 +33,8 @@ def _register_case(name, call):
     @test(f"operator result: {name} returns the keys of OperatorResult")
     def _(t):
         keys = set(call())
-        t.deep_equal((keys - set(OperatorResult.__annotations__), _REQUIRED - keys), (set(), set()))
+        expected = (set(), set())
+        t.deep_equal((keys - set(OperatorResult.__annotations__), _REQUIRED - keys), expected)
         t.end()
 
 

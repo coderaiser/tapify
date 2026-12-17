@@ -12,10 +12,8 @@ def _(t):
     sys.stdout.write("hello")
     restore()
     event, data = q.get_nowait()
-    t.equal(
-        (event, data["message"], event == CONSOLE_LOG),
-        ("console:log", "hello", True),
-    )
+    expected = ("console:log", "hello", True)
+    t.deep_equal((event, data["message"], event == CONSOLE_LOG), expected)
     t.end()
 
 

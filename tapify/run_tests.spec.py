@@ -56,7 +56,8 @@ def _(t):
         ),
     ]
     result, _events = _collect(tests)
-    t.equal((result["failed"], result["passed"]), (1, 1))
+    expected = (1, 1)
+    t.deep_equal((result["failed"], result["passed"]), expected)
     t.end()
 
 
@@ -72,7 +73,8 @@ def _(t):
         TestCase(message="scope: s", fn=fn, skip=True, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
-    t.equal((result["skipped"], ran), (1, []))
+    expected = (1, [])
+    t.deep_equal((result["skipped"], ran), expected)
     t.end()
 
 
@@ -87,7 +89,8 @@ def _(t):
         TestCase(message="scope: b", fn=fn, only=False, skip=False, extensions={}, timeout=3000),
     ]
     result, _ = _collect(tests)
-    t.equal((result["passed"], result["skipped"]), (1, 1))
+    expected = (1, 1)
+    t.deep_equal((result["passed"], result["skipped"]), expected)
     t.end()
 
 
@@ -161,7 +164,8 @@ def _(t):
         return True
 
     result = asyncio.run(run_tests(tests, formatter=Fmt(), is_stop=is_stop))
-    t.equal((ran, result["passed"]), ([], 0))
+    expected = ([], 0)
+    t.deep_equal((ran, result["passed"]), expected)
     t.end()
 
 
@@ -216,8 +220,8 @@ def _(t):
     result = asyncio.run(run_tests(tests, formatter=Fmt()))
     reset_processed()
     set_validations({"check_duplicates": False})
-    t.equal(result["failed"], 1)
     reset_validations()
+    t.equal(result["failed"], 1)
     t.end()
 
 
@@ -251,7 +255,8 @@ def _(t):
     before = len(events)
     release.set()
     finished.wait(5)
-    t.equal(len(events), before)
+    result = len(events)
+    t.equal(result, before)
     t.end()
 
 
@@ -271,7 +276,7 @@ def _(t):
             log.append(event)
 
     asyncio.run(run_tests([_def("scope: slow", slow, timeout=50)], formatter=Fmt()))
-    t.equal(log.index("cancelled") < log.index("test:end"), True)
+    t.ok(log.index("cancelled") < log.index("test:end"))
     t.end()
 
 
@@ -295,5 +300,6 @@ def _(t):
         await asyncio.sleep(0.1)
 
     asyncio.run(main())
-    t.equal(errors, [])
+    expected = []
+    t.deep_equal(errors, expected)
     t.end()

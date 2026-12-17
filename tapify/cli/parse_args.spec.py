@@ -54,9 +54,10 @@ def _(t):
 @test("parse_args: the checks are on without flags")
 def _(t):
     args = parse_args([])
+    expected = (True, True, True)
     t.deep_equal(
         (args.check_duplicates, args.check_scopes, args.check_assertions_count),
-        (True, True, True),
+        expected,
     )
     t.end()
 
@@ -82,7 +83,8 @@ def _(t):
 @test("parse_args: --no-check-scopes does not turn off the other checks")
 def _(t):
     args = parse_args(["--no-check-scopes"])
-    t.deep_equal((args.check_duplicates, args.check_assertions_count), (True, True))
+    expected = (True, True)
+    t.deep_equal((args.check_duplicates, args.check_assertions_count), expected)
     t.end()
 
 
@@ -101,7 +103,8 @@ def _(t):
 @test("parse_args: require collects modules")
 def _(t):
     args = parse_args(["-r", "json", "-r", "os"])
-    t.deep_equal(args.require, ["json", "os"])
+    expected = ["json", "os"]
+    t.deep_equal(args.require, expected)
     t.end()
 
 

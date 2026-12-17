@@ -13,26 +13,30 @@ from tapify.formatter.event import (
 
 @test("event: from_data builds an event from a dict")
 def _(t):
-    t.equal(from_data(StartEvent, {"total": 3}), StartEvent(total=3))
+    result = from_data(StartEvent, {"total": 3})
+    t.equal(result, StartEvent(total=3))
     t.end()
 
 
 @test("event: from_data ignores keys that the event does not define")
 def _(t):
-    t.equal(from_data(TestEvent, {"test": "a", "extra": 1}), TestEvent(test="a"))
+    result = from_data(TestEvent, {"test": "a", "extra": 1})
+    t.equal(result, TestEvent(test="a"))
     t.end()
 
 
 @test("event: from_data fills missing fields with defaults")
 def _(t):
-    t.equal(from_data(EndEvent, {}), EndEvent(count=0, passed=0, failed=0, skipped=0))
+    result = from_data(EndEvent, {})
+    t.equal(result, EndEvent(count=0, passed=0, failed=0, skipped=0))
     t.end()
 
 
 @test("event: test end event has count, total, test and failed")
 def _(t):
     event = TestEndEvent(count=1, total=2, test="a", failed=0)
-    t.equal((event.count, event.total, event.test, event.failed), (1, 2, "a", 0))
+    expected = (1, 2, "a", 0)
+    t.deep_equal((event.count, event.total, event.test, event.failed), expected)
     t.end()
 
 
@@ -51,9 +55,10 @@ def _(t):
 @test("event: fail event has defaults for every field")
 def _(t):
     event = FailEvent()
-    t.equal(
+    expected = ("", 0, "", "", "", "")
+    t.deep_equal(
         (event.at, event.count, event.message, event.operator, event.output, event.error_stack),
-        ("", 0, "", "", "", ""),
+        expected,
     )
     t.end()
 
@@ -61,7 +66,7 @@ def _(t):
 @test("event: fail event has no result and no expected by default")
 def _(t):
     event = FailEvent()
-    t.equal((event.result, event.expected), (None, None))
+    t.deep_equal((event.result, event.expected), (None, None))
     t.end()
 
 

@@ -17,7 +17,8 @@ def _(t):
     buf = io.StringIO()
     h = Harness(_Mod(), buf)
     h.write("start", {"total": 3})
-    t.equal(buf.getvalue(), "start 3\n")
+    result = buf.getvalue()
+    t.equal(result, "start 3\n")
     t.end()
 
 
@@ -26,7 +27,7 @@ def _(t):
     buf = io.StringIO()
     h = Harness(_Mod(), buf)
     h.write("success", {"count": 1, "message": "x"})
-    t.equal(buf.getvalue(), "")
+    t.not_ok(buf.getvalue())
     t.end()
 
 
@@ -35,7 +36,7 @@ def _(t):
     buf = io.StringIO()
     h = Harness(_Mod(), buf)
     h.write("nope", {})
-    t.equal(buf.getvalue(), "")
+    t.not_ok(buf.getvalue())
     t.end()
 
 
@@ -84,7 +85,8 @@ def _(t):
         h.write("success", {})
     except UnicodeEncodeError:
         raised = True
-    t.equal((raised, len(stream.written)), (False, 1))
+    expected = (False, 1)
+    t.deep_equal((raised, len(stream.written)), expected)
     t.end()
 
 
@@ -95,5 +97,6 @@ def _(t):
     h = Harness(_Mod(), buf1)
     h.pipe(buf2)
     h.write("start", {"total": 1})
-    t.equal((buf1.getvalue(), buf2.getvalue()), ("", "start 1\n"))
+    expected = ("", "start 1\n")
+    t.deep_equal((buf1.getvalue(), buf2.getvalue()), expected)
     t.end()

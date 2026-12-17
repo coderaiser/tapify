@@ -4,7 +4,7 @@ from tapify.diff import diff
 
 @test("diff: equal values return empty string")
 def _(t):
-    t.equal(diff(1, 1), "")
+    t.not_ok(diff(1, 1))
     t.end()
 
 
@@ -44,7 +44,8 @@ def _(t):
         result = (_colorize("- x"), _colorize("+ y"), _colorize("  z"))
     finally:
         sys.stdout = orig
-    t.equal(result, ("\x1b[32m- x\x1b[39m", "\x1b[31m+ y\x1b[39m", "  z"))
+    expected = ("\x1b[32m- x\x1b[39m", "\x1b[31m+ y\x1b[39m", "  z")
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -71,9 +72,10 @@ def _(t):
 def _(t):
     from tapify.diff import _pad_marker
 
-    t.equal(
-        (_pad_marker("-1"), _pad_marker("+2"), _pad_marker(" 3"), _pad_marker("--- x")),
-        ("- 1", "+ 2", " 3", "--- x"),
+    expected = ("- 1", "+ 2", " 3", "--- x")
+
+    t.deep_equal(
+        (_pad_marker("-1"), _pad_marker("+2"), _pad_marker(" 3"), _pad_marker("--- x")), expected
     )
     t.end()
 
@@ -85,7 +87,7 @@ def _(t):
     orig = d.difflib.unified_diff
     setattr(d.difflib, "unified_diff", lambda *a, **kw: iter(["--- ", "+++ ", "@@ -1 +1 @@"]))  # noqa: B010
     try:
-        t.equal(d.diff(1, 2), "")
+        t.not_ok(d.diff(1, 2))
     finally:
         setattr(d.difflib, "unified_diff", orig)  # noqa: B010
     t.end()

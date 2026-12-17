@@ -23,8 +23,10 @@ def _(t):
         {"check_assertions_count": True, "check_duplicates": False, "check_scopes": False}
     )
     v = create_validator(tests=_tests("scope: x"))
-    t.equal(v("scope: x", assertions_count=1), [])
     reset_validations()
+    result = v("scope: x", assertions_count=1)
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -35,8 +37,8 @@ def _(t):
     )
     v = create_validator(tests=_tests("scope: x"))
     msg, _at = v("scope: x", assertions_count=0)
-    t.match(msg, r"have none")
     reset_validations()
+    t.match(msg, r"have none")
     t.end()
 
 
@@ -47,8 +49,8 @@ def _(t):
     )
     v = create_validator(tests=_tests("scope: x"))
     msg, _at = v("scope: x", assertions_count=2)
-    t.match(msg, r"have more")
     reset_validations()
+    t.match(msg, r"have more")
     t.end()
 
 
@@ -59,8 +61,8 @@ def _(t):
     )
     v = create_validator(tests=_tests("no scope here"))
     msg, _at = v("no scope here", assertions_count=1)
-    t.match(msg, r"Scope should be defined")
     reset_validations()
+    t.match(msg, r"Scope should be defined")
     t.end()
 
 
@@ -72,9 +74,9 @@ def _(t):
     reset_processed()
     v = create_validator(tests=_tests("scope: dup", "scope: dup"))
     result = v("scope: dup", assertions_count=1)
-    t.ok(result, "first duplicate reported")
-    reset_processed()
     reset_validations()
+    reset_processed()
+    t.ok(result, "first duplicate reported")
     t.end()
 
 
@@ -89,8 +91,8 @@ def _(t):
         raised = False
     except RuntimeError:
         raised = True
-    t.ok(raised)
     reset_validations()
+    t.ok(raised)
     t.end()
 
 
@@ -100,8 +102,10 @@ def _(t):
         {"check_scopes": False, "check_duplicates": False, "check_assertions_count": False}
     )
     v = create_validator(tests=_tests("anything"))
-    t.equal(v("anything", assertions_count=0), [])
+    result = v("anything", assertions_count=0)
     reset_validations()
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -109,7 +113,8 @@ def _(t):
 def _(t):
     first, second = ValidatorState(), ValidatorState()
     set_validations({"check_scopes": False}, state=first)
-    t.equal((first.validations["check_scopes"], second.validations["check_scopes"]), (False, True))
+    expected = (False, True)
+    t.deep_equal((first.validations["check_scopes"], second.validations["check_scopes"]), expected)
     t.end()
 
 
@@ -122,7 +127,8 @@ def _(t):
     tests = _tests("scope: dup", "scope: dup")
     in_first = create_validator(tests=tests, state=first)("scope: dup", assertions_count=1)
     in_second = create_validator(tests=tests, state=second)("scope: dup", assertions_count=1)
-    t.equal((bool(in_first), bool(in_second)), (True, True))
+    expected = (True, True)
+    t.deep_equal((bool(in_first), bool(in_second)), expected)
     t.end()
 
 
@@ -132,7 +138,8 @@ def _(t):
     first.processed.add("scope: x")
     second.processed.add("scope: x")
     reset_processed(state=first)
-    t.equal((first.processed, second.processed), (set(), {"scope: x"}))
+    expected = (set(), {"scope: x"})
+    t.deep_equal((first.processed, second.processed), expected)
     t.end()
 
 
@@ -142,7 +149,8 @@ def _(t):
     set_validations({"check_scopes": False}, state=first)
     set_validations({"check_scopes": False}, state=second)
     reset_validations(state=first)
-    t.equal((first.validations["check_scopes"], second.validations["check_scopes"]), (True, False))
+    expected = (True, False)
+    t.deep_equal((first.validations["check_scopes"], second.validations["check_scopes"]), expected)
     t.end()
 
 

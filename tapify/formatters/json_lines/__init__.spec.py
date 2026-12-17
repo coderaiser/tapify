@@ -55,8 +55,9 @@ def _(t):
         t2.end()
 
     lines = _run_and_parse({"scope: x": fn})
+    result = len(lines)
     # only test_end line + end line
-    t.equal(len(lines), 2)
+    t.equal(result, 2)
     t.end()
 
 
@@ -79,5 +80,6 @@ def _(t):
         formatter_json_lines.create_formatter().success(SuccessEvent(count=1, message="x")),
         formatter_json_lines.create_formatter().comment(CommentEvent(message="hi")),
     )
-    t.equal(results, (None, None, None))
+    expected = (None, None, None)
+    t.deep_equal(results, expected)
     t.end()

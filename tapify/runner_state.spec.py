@@ -10,7 +10,8 @@ class _Sink:
 @test("runner_state: counts start at zero")
 def _(t):
     counts = Counts()
-    t.deep_equal((counts.count, counts.failed, counts.passed), (0, 0, 0))
+    expected = (0, 0, 0)
+    t.deep_equal((counts.count, counts.failed, counts.passed), expected)
     t.end()
 
 
@@ -41,7 +42,8 @@ def _(t):
 @test("runner_state: a new state is open, not ended and has no assertions")
 def _(t):
     state = RunnerState(formatter=_Sink())
-    t.deep_equal((state.assertions_count, state.is_ended, state.closed), (0, False, False))
+    expected = (0, False, False)
+    t.deep_equal((state.assertions_count, state.is_ended, state.closed), expected)
     t.end()
 
 
@@ -57,5 +59,5 @@ def _(t):
 @test("runner_state: the state keeps the formatter")
 def _(t):
     formatter = _Sink()
-    t.equal(RunnerState(formatter=formatter).formatter is formatter, True)
+    t.ok(RunnerState(formatter=formatter).formatter is formatter)
     t.end()
