@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-17
+
+### Bug Fixes
+
+- formatters: progress_bar: erase the rest of the line on redraw
+
 ## 0.2.0 - 2026-12-17
 
 ### Features
