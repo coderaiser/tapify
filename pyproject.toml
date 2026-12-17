@@ -96,6 +96,7 @@ dev = [
 ]
 
 [tool.poe.tasks]
+"update"=  "uv sync --upgrade"
 "test:no-worker" = "python -m tapify 'tapify/**/*.spec.py' 'scripts/**/*.spec.py' --no-worker"
 "coverage:run" = "coverage run -m tapify 'tapify/**/*.spec.py' 'scripts/**/*.spec.py'"
 "coverage:report" = "coverage report"
