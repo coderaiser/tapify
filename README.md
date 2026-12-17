@@ -55,6 +55,8 @@ Exit codes follow supertape exactly:
 | `4` | invalid CLI option |
 | `5` | skipped tests found (`TAPIFY_CHECK_SKIPPED=1`) |
 
+`Ctrl+C` stops the run after the current test, hides the progress bar and exits with `2`. A second `Ctrl+C` exits at once.
+
 ## Formatters
 
 `tap`, `fail`, `short`, `progress-bar` (default), `json-lines`. Select with
