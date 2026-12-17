@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - 2026-12-17
+
+### Features
+
+- cli: stop on Ctrl+C like supertape
+
+### Maintenance
+
+- lint: splin
+
 ## 0.1.2 - 2026-12-16
 
 ### Maintenance
