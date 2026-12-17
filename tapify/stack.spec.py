@@ -116,7 +116,8 @@ def _(t):
         _is_user(f"{_PACKAGE_DIR}formatters/tap/__init__.py"),
         _is_user("/tmp/user_code.spec.py"),
     )
-    t.equal(result, (False, False, False, False, False, True))
+    expected = (False, False, False, False, False, True)
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -127,7 +128,8 @@ def _(t):
         _is_user(r"C:\Python312\Lib\asyncio\base_events.py"),
         _is_user(f"{_PACKAGE_DIR}stack.spec.py".replace("/", "\\")),
     )
-    t.equal(result, (False, False, True))
+    expected = (False, False, True)
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -138,5 +140,6 @@ def _(t):
         is_internal(r"C:\Python312\Lib\asyncio\base_events.py"),
         is_internal("/tmp/user_code.py"),
     )
-    t.equal(result, (True, True, False))
+    expected = (True, True, False)
+    t.deep_equal(result, expected)
     t.end()

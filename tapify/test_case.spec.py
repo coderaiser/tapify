@@ -33,29 +33,25 @@ def _run(cases):
 @test("test_case: has the eight fields in the documented order")
 def _(t):
     names = tuple(field.name for field in fields(TestCase))
-    t.equal(
-        names,
-        ("message", "fn", "skip", "only", "extensions", "at", "validations", "timeout"),
-    )
+    expected = ("message", "fn", "skip", "only", "extensions", "at", "validations", "timeout")
+    t.deep_equal(names, expected)
     t.end()
 
 
 @test("test_case: fields have the documented types")
 def _(t):
     hints = typing.get_type_hints(TestCase)
-    t.equal(
-        hints,
-        {
-            "message": str,
-            "fn": Callable[..., typing.Any],
-            "skip": bool,
-            "only": bool,
-            "extensions": dict,
-            "at": str,
-            "validations": Validations,
-            "timeout": int | None,
-        },
-    )
+    expected = {
+        "message": str,
+        "fn": Callable[..., typing.Any],
+        "skip": bool,
+        "only": bool,
+        "extensions": dict,
+        "at": str,
+        "validations": Validations,
+        "timeout": int | None,
+    }
+    t.deep_equal(hints, expected)
     t.end()
 
 
@@ -70,16 +66,16 @@ def _(t):
         case.validations,
         case.timeout,
     )
-    t.equal(result, (False, False, {}, "", default_validations(), None))
+    expected = (False, False, {}, "", default_validations(), None)
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("test_case: default_validations enables every check")
 def _(t):
-    t.equal(
-        default_validations(),
-        {"check_duplicates": True, "check_scopes": True, "check_assertions_count": True},
-    )
+    result = default_validations()
+    expected = {"check_duplicates": True, "check_scopes": True, "check_assertions_count": True}
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -89,21 +85,24 @@ def _(t):
     second = TestCase(message="scope: b", fn=_pass)
     first.extensions["x"] = 1
     first.validations["check_scopes"] = False
-    t.equal((second.extensions, second.validations), ({}, default_validations()))
+    expected = ({}, default_validations())
+    t.deep_equal((second.extensions, second.validations), expected)
     t.end()
 
 
 @test("test_case: run_tests runs a test case that has only the required fields")
 def _(t):
     result = _run([TestCase(message="scope: min", fn=_pass)])
-    t.equal((result["passed"], result["failed"]), (1, 0))
+    expected = (1, 0)
+    t.deep_equal((result["passed"], result["failed"]), expected)
     t.end()
 
 
 @test("test_case: run_tests counts a skipped test case")
 def _(t):
     result = _run([TestCase(message="scope: skipped", fn=_pass, skip=True)])
-    t.equal((result["count"], result["skipped"]), (0, 1))
+    expected = (0, 1)
+    t.deep_equal((result["count"], result["skipped"]), expected)
     t.end()
 
 
@@ -114,7 +113,8 @@ def _(t):
         TestCase(message="scope: chosen", fn=_pass, only=True),
     ]
     result = _run(cases)
-    t.equal((result["passed"], result["skipped"]), (1, 1))
+    expected = (1, 1)
+    t.deep_equal((result["passed"], result["skipped"]), expected)
     t.end()
 
 
@@ -143,11 +143,13 @@ def _(t):
         entry.timeout,
     )
     supertape.reset()
-    t.equal(result, (True, "scope: registered", False, False, {}, default_validations(), 3000))
+    expected = (True, "scope: registered", False, False, {}, default_validations(), 3000)
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("test_case: default_validations has every key of Validations")
 def _(t):
-    t.deep_equal(set(default_validations()), set(Validations.__annotations__))
+    result = set(default_validations())
+    t.deep_equal(result, set(Validations.__annotations__))
     t.end()

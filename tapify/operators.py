@@ -1,9 +1,13 @@
+import pathlib
 import re
 import traceback
+import types
+import typing
 from collections.abc import Callable
 from typing import Any, TypedDict
 
 from deepdiff import DeepDiff
+from deepdiff.operator import BaseOperator
 
 from tapify.diff import diff as _diff
 from tapify.format import format_output
@@ -26,6 +30,24 @@ OperatorResult = TypedDict(
 """Name the keys that an operator returns. The key `is` is a keyword: use the functional syntax."""
 
 
+_OPAQUE = (pathlib.PurePath, types.GenericAlias, type(typing.List[int]))  # noqa: UP006
+
+
+class _CompareByEquality(BaseOperator):
+    """Compare a path and a generic alias with `==`: DeepDiff walks their internals."""
+
+    def match(self, level) -> bool:
+        return isinstance(level.t1, _OPAQUE) and isinstance(level.t2, _OPAQUE)
+
+    def normalize_value_for_hashing(self, parent, obj):  # noqa: ARG002
+        return obj
+
+    def give_up_diffing(self, level, diff_instance) -> bool:
+        if level.t1 != level.t2:
+            diff_instance.custom_report_result("values_changed", level, {})
+        return True
+
+
 def _deep_is(result, expected) -> bool:
     """Structural equality: same types recursively, same values."""
     if type(result) is not type(expected):
@@ -35,6 +57,7 @@ def _deep_is(result, expected) -> bool:
         expected,
         ignore_nan_inequality=True,
         zip_ordered_iterables=True,
+        custom_operators=[_CompareByEquality(types=None)],
     )
 
 

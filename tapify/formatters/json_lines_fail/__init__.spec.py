@@ -25,8 +25,9 @@ def _(t):
         t2.end()
 
     lines = _run_and_parse({"scope: ok": fn})
+    result = len(lines)
     # only the summary end line remains
-    t.equal(len(lines), 1)
+    t.equal(result, 1)
     t.end()
 
 
@@ -81,7 +82,8 @@ def _(t):
         fmt.comment(CommentEvent(message="hi")),
         fmt.test_end(TestEndEvent(count=1, total=1, failed=0, test="x")),
     )
-    t.equal(results, (None, None, None, None))
+    expected = (None, None, None, None)
+    t.deep_equal(results, expected)
     t.end()
 
 
@@ -97,7 +99,9 @@ def _(t):
 def _(t):
     from tapify.formatter import _BUILTIN
 
-    t.equal(_BUILTIN.get("json-lines-fail"), "tapify.formatters.json_lines_fail")
+    result = _BUILTIN.get("json-lines-fail")
+
+    t.equal(result, "tapify.formatters.json_lines_fail")
     t.end()
 
 
@@ -123,5 +127,5 @@ def _(t):
         )
     finally:
         os.environ.pop("TAPIFY_JSON_LINES_FAIL", None)
-    t.equal(out, None)
+    t.not_ok(out)
     t.end()

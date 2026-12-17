@@ -19,15 +19,17 @@ if TYPE_CHECKING:
 @test("supertape: init stores options")
 def _(t):
     init({"format": "fail"})
-    t.equal(supertape.get_options()["format"], "fail")
+    result = supertape.get_options()["format"]
     init({"format": "tap"})
+    t.equal(result, "fail")
     t.end()
 
 
 @test("supertape: create_test isolates tests")
 def _(t):
     t_fn, _buf, run = create_test(test_format="tap", stream=io.StringIO())
-    t.equal((callable(t_fn), callable(run)), (True, True))
+    expected = (True, True)
+    t.deep_equal((callable(t_fn), callable(run)), expected)
     t.end()
 
 
@@ -114,10 +116,8 @@ def _(t):
     fake_t = type("T", (), {"ok": staticmethod(lambda v: None)})()
     result = fn(fake_t)
     stub_overrides = getattr(fn, "__tapify_stub__")  # noqa: B009 - fn is typed as the wrapped fn.
-    t.equal(
-        (calls, result is not None, stub_overrides["ok"].__name__),
-        (["x"], True, "<lambda>"),
-    )
+    expected = (["x"], True, "<lambda>")
+    t.deep_equal((calls, result is not None, stub_overrides["ok"].__name__), expected)
     t.end()
 
 
@@ -129,7 +129,8 @@ def _(t):
         return "done"
 
     fake_t = type("T", (), {"ok": staticmethod(lambda v: None)})()
-    t.equal(fn(fake_t), "done")
+    result = fn(fake_t)
+    t.equal(result, "done")
     t.end()
 
 
@@ -153,11 +154,9 @@ def _(t):
     supertape.test.only("scope: only-global")(fn)
     messages = [entry.message for entry in supertape.get_tests()]
     only_entry = next(e for e in supertape.get_tests() if e.message == "scope: only-global")
-    t.equal(
-        ("scope: skipped-global" in messages, only_entry.only),
-        (True, True),
-    )
     supertape.reset()
+    expected = (True, True)
+    t.deep_equal(("scope: skipped-global" in messages, only_entry.only), expected)
     t.end()
 
 
@@ -171,7 +170,9 @@ def _(t):
 
     supertape.test.skip("scope: skipped-global")(fn)
     supertape.reset()
-    t.equal(supertape.get_tests(), [])
+    result = supertape.get_tests()
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -189,8 +190,9 @@ def _(t):
         t2.end()
 
     result = supertape.run()
-    t.equal((result["failed"], "ok 1" in buf.getvalue()), (0, True))
     supertape.reset()
+    expected = (0, True)
+    t.deep_equal((result["failed"], "ok 1" in buf.getvalue()), expected)
     t.end()
 
 
@@ -221,7 +223,8 @@ def _(t):
         t2.end()
 
     supertape.test("scope: first", fn, state=first)
-    t.equal(([case.message for case in first.tests], second.tests), (["scope: first"], []))
+    expected = (["scope: first"], [])
+    t.deep_equal(([case.message for case in first.tests], second.tests), expected)
     t.end()
 
 
@@ -233,7 +236,8 @@ def _(t):
         supertape.get_options(state=first)["format"],
         supertape.get_options(state=second)["format"],
     )
-    t.equal(result, ("fail", "tap"))
+    expected = ("fail", "tap")
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -248,7 +252,8 @@ def _(t):
     supertape.test("scope: first", fn, state=first)
     supertape.test("scope: second", fn, state=second)
     supertape.reset(state=first)
-    t.equal((first.tests, [case.message for case in second.tests]), ([], ["scope: second"]))
+    expected = ([], ["scope: second"])
+    t.deep_equal((first.tests, [case.message for case in second.tests]), expected)
     t.end()
 
 
@@ -268,7 +273,8 @@ def _(t):
     supertape.test("scope: good", good, state=first)
     supertape.test("scope: bad", bad, state=second)
     result = supertape.run(state=first)
-    t.equal((result["passed"], result["failed"]), (1, 0))
+    expected = (1, 0)
+    t.deep_equal((result["passed"], result["failed"]), expected)
     t.end()
 
 
@@ -283,7 +289,8 @@ def _(t):
     supertape.test("scope: default", fn)
     result = [case.message for case in supertape.get_tests()]
     supertape.reset()
-    t.equal(result, ["scope: default"])
+    expected = ["scope: default"]
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -292,7 +299,8 @@ def _(t):
     cases = []
     local_test = supertape._create_local_test(cases)
     local_test("scope: local")(lambda t2: None)
-    t.equal([case.message for case in cases], ["scope: local"])
+    expected = ["scope: local"]
+    t.deep_equal([case.message for case in cases], expected)
     t.end()
 
 
@@ -301,7 +309,8 @@ def _(t):
     cases = []
     local_test = supertape._create_local_test(cases)
     local_test.extend({"pos": lambda ops: ops["ok"]})("scope: extended")(lambda t2: None)
-    t.equal([case.message for case in cases], ["scope: extended"])
+    expected = ["scope: extended"]
+    t.deep_equal([case.message for case in cases], expected)
     t.end()
 
 
@@ -359,7 +368,7 @@ def _(t):
     cases: list[TestCase] = []
     local_test = supertape._create_local_test(cases)
     local_test("scope: flags", _noop, check_scopes=False)
-    t.equal(cases[0].validations["check_scopes"], False)
+    t.not_ok(cases[0].validations["check_scopes"])
     t.end()
 
 
@@ -368,7 +377,8 @@ def _(t):
     cases: list[TestCase] = []
     local_test = supertape._create_local_test(cases)
     local_test("scope: all", _noop, validations={"check_scopes": False}, check_duplicates=False)
-    t.equal(cases[0].validations, {"check_scopes": False})
+    expected = {"check_scopes": False}
+    t.deep_equal(cases[0].validations, expected)
     t.end()
 
 

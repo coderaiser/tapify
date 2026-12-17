@@ -15,7 +15,8 @@ def _mod():
 @test("formatter: builtin name resolves")
 def _(t):
     harness, facade = create_formatter("tap")
-    t.equal((hasattr(harness, "write"), hasattr(facade, "emit")), (True, True))
+    expected = (True, True)
+    t.deep_equal((hasattr(harness, "write"), hasattr(facade, "emit")), expected)
     t.end()
 
 
@@ -25,7 +26,8 @@ def _(t):
     harness, facade = create_formatter(_mod())
     harness.pipe(buf)
     facade.emit("start", {"total": 5})
-    t.equal(buf.getvalue(), "total=5")
+    result = buf.getvalue()
+    t.equal(result, "total=5")
     t.end()
 
 
@@ -48,7 +50,8 @@ def _(t):
     harness, facade = create_formatter(formatter_tap)
     harness.pipe(buf)
     facade.emit("success", count=1, message="hi")
-    t.equal(buf.getvalue(), "ok 1 hi\n")
+    result = buf.getvalue()
+    t.equal(result, "ok 1 hi\n")
     t.end()
 
 

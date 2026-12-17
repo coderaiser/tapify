@@ -46,10 +46,8 @@ def _(t):
 def _(t):
     a = [1, 2, {"x": 3}]
     b = [1, 2, {"x": 3}]
-    t.equal(
-        (a is b, equal(a, b)["is"]),
-        (False, True),
-    )
+    expected = (False, True)
+    t.deep_equal((a is b, equal(a, b)["is"]), expected)
     t.end()
 
 
@@ -57,10 +55,8 @@ def _(t):
 def _(t):
     a = {"k": [1, 2]}
     b = {"k": [1, 2]}
-    t.equal(
-        (a is b, equal(a, b)["is"]),
-        (False, True),
-    )
+    expected = (False, True)
+    t.deep_equal((a is b, equal(a, b)["is"]), expected)
     t.end()
 
 
@@ -152,7 +148,8 @@ def _(t):
 
 @test("operators: not_match: bad regex reports the regex error")
 def _(t):
-    t.equal(type(not_match("hello", "(")["message"]), re.error)
+    result = type(not_match("hello", "(")["message"])
+    t.equal(result, re.error)
     t.end()
 
 
@@ -166,7 +163,8 @@ def _(t):
 def _(t):
     state, events = _state()
     init_operators(state).not_match("hello", "(")
-    t.equal([event for event, _ in events], ["fail"])
+    expected = ["fail"]
+    t.deep_equal([event for event, _ in events], expected)
     t.end()
 
 
@@ -204,10 +202,8 @@ def _(t):
     ops = init_operators(state)
     ops.ok(False)
     event, data = events[0]
-    t.equal(
-        (event, "at" in data, bool(data["error_stack"])),
-        ("fail", True, True),
-    )
+    expected = ("fail", True, True)
+    t.deep_equal((event, "at" in data, bool(data["error_stack"])), expected)
     t.end()
 
 
@@ -218,10 +214,8 @@ def _(t):
     ops.end()
     ops.end()
     fails = [e for e in events if e[0] == "fail"]
-    t.equal(
-        (len(fails), "couple" in str(fails[0][1]["message"])),
-        (1, True),
-    )
+    expected = (1, True)
+    t.deep_equal((len(fails), "couple" in str(fails[0][1]["message"])), expected)
     t.end()
 
 
@@ -232,10 +226,8 @@ def _(t):
     ops.end()
     ops.ok(True)
     fails = [e for e in events if e[0] == "fail"]
-    t.equal(
-        (len(fails), "after" in str(fails[0][1]["message"])),
-        (1, True),
-    )
+    expected = (1, True)
+    t.deep_equal((len(fails), "after" in str(fails[0][1]["message"])), expected)
     t.end()
 
 
@@ -244,7 +236,8 @@ def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.pass_("all good")
-    t.equal((events[0][0], events[0][1]["message"]), ("success", "all good"))
+    expected = ("success", "all good")
+    t.deep_equal((events[0][0], events[0][1]["message"]), expected)
     t.end()
 
 
@@ -252,13 +245,15 @@ def _(t):
 def _(t):
     from tapify.operators import not_equal
 
-    t.equal(
+    expected = (True, False, True)
+
+    t.deep_equal(
         (
             not_equal(1, 2)["is"],
             not_equal(1, 1)["is"],
             bool(not_equal(1, 1)["output"]),
         ),
-        (True, False, True),
+        expected,
     )
     t.end()
 
@@ -269,7 +264,8 @@ def _(t):
     ops = init_operators(state)
     ops.deep_equal({"a": [1, 2]}, {"a": [1, 2]})
     kinds = [event for event, _ in events]
-    t.equal(kinds, ["success"])
+    expected = ["success"]
+    t.deep_equal(kinds, expected)
     t.end()
 
 
@@ -280,7 +276,8 @@ def _(t):
     ops = init_operators(state)
     ops.ok(True)
     ops.end()
-    t.equal(events, [])
+    expected = []
+    t.deep_equal(events, expected)
     t.end()
 
 
@@ -289,7 +286,8 @@ def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.comment("# hello")
-    t.equal(events, [("comment", {"message": "hello"})])
+    expected = [("comment", {"message": "hello"})]
+    t.deep_equal(events, expected)
     t.end()
 
 
@@ -303,4 +301,39 @@ def _(t):
     except AttributeError:
         raised = True
     t.ok(raised)
+    t.end()
+
+
+@test("operators: deep_equal: equal paths in a list are equal even if one caches its string")
+def _(t):
+    import pathlib
+
+    first = pathlib.Path("/tmp/a.spec.py")
+    second = pathlib.Path("/tmp/a.spec.py")
+    str(first)
+    t.ok(deep_equal([first], [second])["is"])
+    t.end()
+
+
+@test("operators: deep_equal: different paths in a list are different")
+def _(t):
+    import pathlib
+
+    t.not_ok(deep_equal([pathlib.Path("/a")], [pathlib.Path("/b")])["is"])
+    t.end()
+
+
+@test("operators: deep_equal: equal generic aliases are equal")
+def _(t):
+    from collections.abc import Callable
+
+    t.ok(deep_equal({"fn": Callable[..., int]}, {"fn": Callable[..., int]})["is"])
+    t.end()
+
+
+@test("operators: deep_equal: different generic aliases are different")
+def _(t):
+    from collections.abc import Callable
+
+    t.not_ok(deep_equal({"fn": Callable[..., int]}, {"fn": Callable[..., str]})["is"])
     t.end()

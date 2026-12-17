@@ -51,10 +51,8 @@ def _(t):
     buf = io.StringIO()
     code = run_with_worker([_named(_pass, "scope: ok")], format_name="tap", stream=buf)
     value = buf.getvalue()
-    t.equal(
-        (code, "TAP version 13" in value, "# ok" in value),
-        (0, True, True),
-    )
+    expected = (0, True, True)
+    t.deep_equal((code, "TAP version 13" in value, "# ok" in value), expected)
     t.end()
 
 
@@ -62,7 +60,8 @@ def _(t):
 def _(t):
     buf = io.StringIO()
     code = run_with_worker([_named(_fail, "scope: bad")], format_name="tap", stream=buf)
-    t.equal((code, "not ok 1" in buf.getvalue()), (1, True))
+    expected = (1, True)
+    t.deep_equal((code, "not ok 1" in buf.getvalue()), expected)
     t.end()
 
 
@@ -86,19 +85,22 @@ class _Cp1252Stream:
 def _(t):
     stream = _Cp1252Stream()
     code = run_with_worker([_named(_pass, "scope: \U0001f44c")], format_name="tap", stream=stream)
-    t.equal((code, "ok 1" in "".join(stream.written)), (0, True))
+    expected = (0, True)
+    t.deep_equal((code, "ok 1" in "".join(stream.written)), expected)
     t.end()
 
 
 @test("worker: _exit_code stop beats fail")
 def _(t):
-    t.equal(_exit_code({"failed": 3}, lambda: True), 2)
+    result = _exit_code({"failed": 3}, lambda: True)
+    t.equal(result, 2)
     t.end()
 
 
 @test("worker: _exit_code fail when no stop")
 def _(t):
-    t.equal(_exit_code({"failed": 3}, None), 1)
+    result = _exit_code({"failed": 3}, None)
+    t.equal(result, 1)
     t.end()
 
 
@@ -119,7 +121,8 @@ def _(t):
 
 @test("worker: _exit_code ok otherwise")
 def _(t):
-    t.equal(_exit_code({"failed": 0, "skipped": 0}, None), 0)
+    result = _exit_code({"failed": 0, "skipped": 0}, None)
+    t.equal(result, 0)
     t.end()
 
 

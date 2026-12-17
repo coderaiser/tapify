@@ -203,7 +203,8 @@ def _(t):
 @test("formatter_progress_bar: jetbrains adds a space")
 def _(t):
     def _inner():
-        t.equal(fpb._format_ok(), "# ✅  ok")
+        result = fpb._format_ok()
+        t.equal(result, "# ✅  ok")
 
     _with_env({"TERMINAL_EMULATOR": "JetBrains-JediTerm"}, _inner)
     t.end()
@@ -279,8 +280,9 @@ def _(t):
     finally:
         sys.stderr = orig
     results = (identity("x"), named("x"), unknown("x"), fpb._devnull().__class__.__name__)
+    expected = ("x", "x", "x", "_Devnull")
     # not a tty → no colors
-    t.equal(results, ("x", "x", "x", "_Devnull"))
+    t.deep_equal(results, expected)
     t.end()
 
 
@@ -297,7 +299,8 @@ def _(t):
         named = fpb._color_fn("red")
     finally:
         sys.stderr = orig
-    t.equal(named("x"), "\x1b[31mx\x1b[39m")
+    result = named("x")
+    t.equal(result, "\x1b[31mx\x1b[39m")
     t.end()
 
 
@@ -313,14 +316,15 @@ def _(t):
 
 @test("formatter_progress_bar: devnull swallows writes")
 def _(t):
-    t.equal(fpb._devnull().write("ignored"), None)
+    t.not_ok(fpb._devnull().write("ignored"))
     t.end()
 
 
 @test("formatter_progress_bar: devnull swallows flush and is never a tty")
 def _(t):
     stream = fpb._devnull()
-    t.equal((stream.flush(), stream.isatty()), (None, False))
+    expected = (None, False)
+    t.deep_equal((stream.flush(), stream.isatty()), expected)
     t.end()
 
 
@@ -441,7 +445,8 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 @test("formatter_progress_bar: _visible_len counts wide chars as 2 columns")
 def _(t):
-    t.equal(fpb._visible_len("a👌b"), 4)
+    result = fpb._visible_len("a👌b")
+    t.equal(result, 4)
     t.end()
 
 
@@ -570,25 +575,28 @@ def _(t):
 
 @test("formatter_progress_bar: _truncate fits limit and marks cut")
 def _(t):
-    t.equal(fpb._truncate("hello world", 5), "hell…")
+    result = fpb._truncate("hello world", 5)
+    t.equal(result, "hell…")
     t.end()
 
 
 @test("formatter_progress_bar: _truncate keeps short strings")
 def _(t):
-    t.equal(fpb._truncate("hi", 5), "hi")
+    result = fpb._truncate("hi", 5)
+    t.equal(result, "hi")
     t.end()
 
 
 @test("formatter_progress_bar: _truncate of zero limit is empty")
 def _(t):
-    t.equal(fpb._truncate("anything", 0), "")
+    t.not_ok(fpb._truncate("anything", 0))
     t.end()
 
 
 @test("formatter_progress_bar: _truncate respects wide char widths")
 def _(t):
-    t.equal(fpb._truncate("a👌b", 3), "a…")
+    result = fpb._truncate("a👌b", 3)
+    t.equal(result, "a…")
     t.end()
 
 

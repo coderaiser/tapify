@@ -39,7 +39,8 @@ def _(t):
         formatter_fail.create_formatter().success(SuccessEvent(count=1, message="x")),
         formatter_fail.create_formatter().test_end(TestEndEvent(count=1)),
     )
-    t.equal(results, (None, None))
+    expected = (None, None)
+    t.deep_equal(results, expected)
     t.end()
 
 

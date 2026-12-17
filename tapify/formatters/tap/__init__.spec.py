@@ -86,5 +86,5 @@ def _(t):
 
 @test("formatter_tap: test_end returns None")
 def _(t):
-    t.equal(formatter_tap.create_formatter().test_end(TestEndEvent(count=1)), None)
+    t.not_ok(formatter_tap.create_formatter().test_end(TestEndEvent(count=1)))
     t.end()

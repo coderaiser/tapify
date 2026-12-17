@@ -42,33 +42,42 @@ def _(t):
         lines = _find_local_imports(ast.parse(path.read_text(encoding="utf-8")))
         if lines:
             result[path.relative_to(_ROOT).as_posix()] = lines
-    t.deep_equal(result, {})
+    expected = {}
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("imports: finder reports an import inside a function")
 def _(t):
     tree = ast.parse("def f():\n    import os\n")
-    t.deep_equal(_find_local_imports(tree), [2])
+    result = _find_local_imports(tree)
+    expected = [2]
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("imports: finder reports an import inside a class")
 def _(t):
     tree = ast.parse("class A:\n    from os import path\n")
-    t.deep_equal(_find_local_imports(tree), [2])
+    result = _find_local_imports(tree)
+    expected = [2]
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("imports: finder ignores a module-level import")
 def _(t):
     tree = ast.parse("import os\nfrom sys import path\n")
-    t.deep_equal(_find_local_imports(tree), [])
+    result = _find_local_imports(tree)
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("imports: finder ignores the colorama import")
 def _(t):
     tree = ast.parse("def f():\n    import colorama\n")
-    t.deep_equal(_find_local_imports(tree), [])
+    result = _find_local_imports(tree)
+    expected = []
+    t.deep_equal(result, expected)
     t.end()

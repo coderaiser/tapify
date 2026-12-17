@@ -56,19 +56,22 @@ PATCH = {
 
 @test("release: bump: patch")
 def _(t):
-    t.equal(release.bump("1.4.2", "patch"), "1.4.3")
+    result = release.bump("1.4.2", "patch")
+    t.equal(result, "1.4.3")
     t.end()
 
 
 @test("release: bump: minor resets patch")
 def _(t):
-    t.equal(release.bump("1.4.2", "minor"), "1.5.0")
+    result = release.bump("1.4.2", "minor")
+    t.equal(result, "1.5.0")
     t.end()
 
 
 @test("release: bump: major resets minor and patch")
 def _(t):
-    t.equal(release.bump("1.4.2", "major"), "2.0.0")
+    result = release.bump("1.4.2", "major")
+    t.equal(result, "2.0.0")
     t.end()
 
 
@@ -87,32 +90,36 @@ def _(t):
 @test("release: parse_commit: type, scope, message")
 def _(t):
     result = release.parse_commit("fix: parser: handle empty input")
-    t.deep_equal(result, ("fix", "parser", "handle empty input"))
+    expected = ("fix", "parser", "handle empty input")
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("release: parse_commit: nested scope stays in the scope")
 def _(t):
     result = release.parse_commit("fix: tapify: operators: not_match")
-    t.deep_equal(result, ("fix", "tapify: operators", "not_match"))
+    expected = ("fix", "tapify: operators", "not_match")
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("release: parse_commit: no scope")
 def _(t):
-    t.deep_equal(release.parse_commit("fix: parse_args"), ("fix", "", "parse_args"))
+    result = release.parse_commit("fix: parse_args")
+    expected = ("fix", "", "parse_args")
+    t.deep_equal(result, expected)
     t.end()
 
 
 @test("release: parse_commit: unknown type")
 def _(t):
-    t.equal(release.parse_commit("docs: badges"), None)
+    t.not_ok(release.parse_commit("docs: badges"))
     t.end()
 
 
 @test("release: parse_commit: no type")
 def _(t):
-    t.equal(release.parse_commit("no type"), None)
+    t.not_ok(release.parse_commit("no type"))
     t.end()
 
 
@@ -131,7 +138,8 @@ def _(t):
         "### Bug Fixes\n\n- parser: handle empty input\n\n"
         "### Maintenance\n\n- deps: update dependencies\n"
     )
-    t.equal(release.render_changelog("0.2.0", "2026-12-16", subjects), expected)
+    result = release.render_changelog("0.2.0", "2026-12-16", subjects)
+    t.equal(result, expected)
     t.end()
 
 
@@ -144,7 +152,8 @@ def _(t):
 
 @test("release: render_changelog: no commits")
 def _(t):
-    t.equal(release.render_changelog("0.1.1", "2026-12-16", []), "## 0.1.1 - 2026-12-16\n")
+    result = release.render_changelog("0.1.1", "2026-12-16", [])
+    t.equal(result, "## 0.1.1 - 2026-12-16\n")
     t.end()
 
 
@@ -159,7 +168,8 @@ def _(t):
 def _(t):
     old = "# Changelog\n\n## 0.1.0 - 2026-12-01\n"
     expected = "# Changelog\n\n## 0.1.1 - 2026-12-16\n\n## 0.1.0 - 2026-12-01\n"
-    t.equal(release.add_to_changelog(old, "## 0.1.1 - 2026-12-16\n"), expected)
+    result = release.add_to_changelog(old, "## 0.1.1 - 2026-12-16\n")
+    t.equal(result, expected)
     t.end()
 
 
@@ -168,13 +178,15 @@ CHANGELOG = "# Changelog\n\n## 0.1.1 - 2026-12-16\n\n- a\n\n## 0.1.0 - 2026-12-0
 
 @test("release: extract_notes: newest version")
 def _(t):
-    t.equal(release.extract_notes(CHANGELOG, "0.1.1"), "- a\n")
+    result = release.extract_notes(CHANGELOG, "0.1.1")
+    t.equal(result, "- a\n")
     t.end()
 
 
 @test("release: extract_notes: last version")
 def _(t):
-    t.equal(release.extract_notes(CHANGELOG, "0.1.0"), "- b\n")
+    result = release.extract_notes(CHANGELOG, "0.1.0")
+    t.equal(result, "- b\n")
     t.end()
 
 
@@ -193,13 +205,15 @@ def _(t):
 
 @test("release: set_version: python file")
 def _(t):
-    t.equal(release.set_version('__version__ = "0.1.0"\n', "0.1.1"), '__version__ = "0.1.1"\n')
+    result = release.set_version('__version__ = "0.1.0"\n', "0.1.1")
+    t.equal(result, '__version__ = "0.1.1"\n')
     t.end()
 
 
 @test("release: read_version")
 def _(t):
-    t.equal(release.read_version('name = "a"\nversion = "0.1.0"\n'), "0.1.0")
+    result = release.read_version('name = "a"\nversion = "0.1.0"\n')
+    t.equal(result, "0.1.0")
     t.end()
 
 
@@ -223,7 +237,8 @@ def _(t):
 def _(t):
     runner = FakeRunner({"git status --porcelain": " M file.py\n"})
     _error(lambda: release.run_release("patch", runner=runner, root=None, today="2026-12-16"))
-    t.deep_equal(runner.calls, [["git", "status", "--porcelain"]])
+    expected = [["git", "status", "--porcelain"]]
+    t.deep_equal(runner.calls, expected)
     t.end()
 
 
@@ -325,13 +340,15 @@ def _(t):
         path = Path(name) / "CHANGELOG.md"
         path.write_text("# Changelog\n\n## 0.1.1 - 2026-12-16\n\n- a\n")
         release.main(["notes", "v0.1.1"], write=out.append, changelog=str(path))
-    t.deep_equal(out, ["- a\n"])
+    expected = ["- a\n"]
+    t.deep_equal(out, expected)
     t.end()
 
 
 @test("release: main: no arguments")
 def _(t):
-    t.equal(release.main([], write=lambda _: None), 2)
+    result = release.main([], write=lambda _: None)
+    t.equal(result, 2)
     t.end()
 
 
@@ -347,7 +364,8 @@ def _(t):
 def _(t):
     out = []
     release.main(["minor"], write=out.append, run=lambda _: "1.2.3")
-    t.deep_equal(out, ["released v1.2.3\n"])
+    expected = ["released v1.2.3\n"]
+    t.deep_equal(out, expected)
     t.end()
 
 
@@ -355,11 +373,13 @@ def _(t):
 def _(t):
     calls = []
     code = release.main(["minor"], write=lambda _: None, run=lambda kind: calls.append(kind) or "1")
-    t.deep_equal([code, calls], [0, ["minor"]])
+    expected = [0, ["minor"]]
+    t.deep_equal([code, calls], expected)
     t.end()
 
 
 @test("release: shell: returns the output of a command")
 def _(t):
-    t.equal(release.shell([sys.executable, "-c", "print('ok')"]).strip(), "ok")
+    result = release.shell([sys.executable, "-c", "print('ok')"]).strip()
+    t.equal(result, "ok")
     t.end()

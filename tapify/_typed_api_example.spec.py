@@ -30,7 +30,8 @@ def _(t):
 
 @test("typed api: deep_equal compares structures")
 def _(t):
-    t.deep_equal({"a": 1}, {"a": 1})
+    expected = {"a": 1}
+    t.deep_equal({"a": 1}, expected)
     t.end()
 
 
@@ -102,5 +103,6 @@ def _(t):
 
 @test("typed api: stub proxy ran against the real t")
 def _(t):
-    t.equal(_stub_calls, ["x"])
+    expected = ["x"]
+    t.deep_equal(_stub_calls, expected)
     t.end()
