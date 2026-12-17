@@ -654,3 +654,52 @@ def _(t):
         )
     )
     t.end()
+
+
+def _bar_size(count, done, name, columns="100"):
+    def _inner():
+        rendered = fpb._render_bar(count, done, "#f9d472", name)
+        return len(_ANSI_RE.sub("", rendered).split(" ")[0])
+
+    return _with_env({"COLUMNS": columns}, _inner)
+
+
+@test("formatter_progress_bar: the bar has a fixed size")
+def _(t):
+    result = _bar_size(10, 4, "scope: x")
+    t.equal(result, 40)
+    t.end()
+
+
+@test("formatter_progress_bar: the bar keeps its size when the name changes")
+def _(t):
+    expected = _bar_size(10, 4, "scope: x")
+    result = _bar_size(10, 4, "scope: " + "x" * 200)
+    t.equal(result, expected)
+    t.end()
+
+
+@test("formatter_progress_bar: the bar keeps its size when the progress changes")
+def _(t):
+    expected = _bar_size(200, 1, "scope: x")
+    result = _bar_size(200, 199, "scope: x")
+    t.equal(result, expected)
+    t.end()
+
+
+@test("formatter_progress_bar: the bar gets smaller in a narrow terminal")
+def _(t):
+    result = _bar_size(10, 4, "scope: x", "50")
+    t.ok(result < 40)
+    t.end()
+
+
+@test("formatter_progress_bar: the line fits in a narrow terminal")
+def _(t):
+    def _inner():
+        rendered = fpb._render_bar(10, 4, "#f9d472", "scope: x")
+        return fpb._visible_len(_ANSI_RE.sub("", rendered))
+
+    result = _with_env({"COLUMNS": "30"}, _inner)
+    t.ok(result < 30)
+    t.end()
