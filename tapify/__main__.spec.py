@@ -36,7 +36,8 @@ def _cleanup(name):
 
 @test("cli: no test files exits OK")
 def _(t):
-    t.equal(_run(["__nonexistent_glob__"]), 0)
+    result = _run(["__nonexistent_glob__"])
+    t.equal(result, 0)
     t.end()
 
 
@@ -290,7 +291,9 @@ def _working_directory(directory):
 
 @test("cli: _collect_files returns nothing for an unmatched pattern")
 def _(t):
-    t.equal(main_module._collect_files(["__nonexistent_glob__"]), [])
+    result = main_module._collect_files(["__nonexistent_glob__"])
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -299,13 +302,16 @@ def _(t):
     name = _write_spec("")
     files = main_module._collect_files([name, name])
     _cleanup(name)
-    t.equal(files, [pathlib.Path(name)])
+    expected = [pathlib.Path(name)]
+    t.deep_equal(files, expected)
     t.end()
 
 
 @test("cli: _collect_files ignores an absolute path that is not a file")
 def _(t):
-    t.equal(main_module._collect_files(["/definitely/__missing__.spec.py"]), [])
+    result = main_module._collect_files(["/definitely/__missing__.spec.py"])
+    expected = []
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -317,7 +323,8 @@ def _(t):
     with _working_directory(directory):
         files = main_module._collect_files(["*.spec.py", "./*.spec.py"])
     shutil.rmtree(directory)
-    t.equal([file.name for file in files], ["a.spec.py", "b.spec.py"])
+    expected = ["a.spec.py", "b.spec.py"]
+    t.deep_equal([file.name for file in files], expected)
     t.end()
 
 
@@ -329,7 +336,8 @@ def _(t):
     with _working_directory(directory):
         files = main_module._collect_files(["**/*.spec.py"])
     shutil.rmtree(directory)
-    t.equal(files, [])
+    expected = []
+    t.deep_equal(files, expected)
     t.end()
 
 
@@ -374,7 +382,8 @@ def _(t):
         main_module._load_modules([pathlib.Path(name)])
         messages = [case.message for case in state.tests]
     _cleanup(name)
-    t.equal(messages, ["scope: loaded"])
+    expected = ["scope: loaded"]
+    t.deep_equal(messages, expected)
     t.end()
 
 
@@ -404,5 +413,105 @@ def _(t):
     with contextlib.redirect_stdout(out):
         main_module._print_help()
     flags = ("--no-check-duplicates", "--no-check-scopes", "--no-check-assertions-count")
-    t.deep_equal([flag in out.getvalue() for flag in flags], [True, True, True])
+    expected = [True, True, True]
+    t.deep_equal([flag in out.getvalue() for flag in flags], expected)
+    t.end()
+
+
+@test("cli: _run gives the run a stop check")
+def _(t):
+    with (
+        _isolated_state(),
+        mock.patch.object(worker, "run_without_worker", return_value=0) as run,
+    ):
+        main_module._run(parse_args(["--no-worker", "-f", "tap"]))
+    t.ok(callable(run.call_args.kwargs["is_stop"]))
+    t.end()
+
+
+class _Tty(io.StringIO):
+    def isatty(self):
+        return True
+
+
+@test("cli: _run returns WAS_STOP and shows the cursor on the second Ctrl+C")
+def _(t):
+    err = _Tty()
+    with (
+        _isolated_state(),
+        contextlib.redirect_stderr(err),
+        mock.patch.object(worker, "run_with_worker", side_effect=KeyboardInterrupt),
+    ):
+        code = main_module._run(parse_args(["-f", "tap"]))
+    # The progress bar of the running test run can write to the same stderr.
+    expected = (exit_codes.WAS_STOP, True)
+    t.deep_equal((code, err.getvalue().endswith("\r\x1b[2K\x1b[?25h")), expected)
+    t.end()
+
+
+@test("cli: _run writes nothing to a stderr that is not a terminal on the second Ctrl+C")
+def _(t):
+    err = io.StringIO()
+    with (
+        _isolated_state(),
+        contextlib.redirect_stderr(err),
+        mock.patch.object(worker, "run_with_worker", side_effect=KeyboardInterrupt),
+    ):
+        code = main_module._run(parse_args(["-f", "tap"]))
+    expected = (exit_codes.WAS_STOP, False)
+    t.deep_equal((code, "\x1b[?25h" in err.getvalue()), expected)
+    t.end()
+
+
+_INTERRUPT_SPEC = """\
+import os
+import signal
+import time
+
+from tapify import test
+
+
+@test("scope: first")
+def _(t):
+    os.kill(os.getpid(), signal.SIGINT)
+    time.sleep(0.3)
+    t.ok(True)
+    t.end()
+
+
+@test("scope: second")
+def _(t):
+    t.ok(True)
+    t.end()
+"""
+
+
+def _interrupt_run(*flags):
+    name = _write_spec(_INTERRUPT_SPEC)
+    try:
+        return subprocess.run(
+            [_PY, "-m", "tapify", name, "-f", "tap", *flags],
+            capture_output=True,
+            check=False,
+            text=True,
+        )
+    finally:
+        _cleanup(name)
+
+
+@test("cli: Ctrl+C stops the run after the current test with a worker")
+def _(t):
+    done = _interrupt_run()
+    result = (done.returncode, "Traceback" in done.stderr, "scope: second" in done.stdout)
+    expected = (exit_codes.WAS_STOP, False, False)
+    t.deep_equal(result, expected)
+    t.end()
+
+
+@test("cli: Ctrl+C stops the run after the current test without a worker")
+def _(t):
+    done = _interrupt_run("--no-worker")
+    result = (done.returncode, "Traceback" in done.stderr, "scope: second" in done.stdout)
+    expected = (exit_codes.WAS_STOP, False, False)
+    t.deep_equal(result, expected)
     t.end()

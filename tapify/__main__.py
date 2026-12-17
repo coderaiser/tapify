@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tapify import __version__, errors, exit_codes, supertape, worker
 from tapify.cli.parse_args import parse_args
+from tapify.stop import stop_on_interrupt
 from tapify.supertape import init
 from tapify.validator import set_validations
 
@@ -105,7 +106,12 @@ def _run(args) -> int:
     """Run the registered test cases. Return the exit code."""
     run = worker.run_with_worker if args.worker else worker.run_without_worker
     try:
-        return run(supertape.get_tests(), format_name=args.format)
+        with stop_on_interrupt() as is_stop:
+            return run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
+    except KeyboardInterrupt:
+        if sys.stderr.isatty():
+            sys.stderr.write("\r\x1b[2K\x1b[?25h")
+        return exit_codes.WAS_STOP
     except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())
         return exit_codes.UNHANDLED
