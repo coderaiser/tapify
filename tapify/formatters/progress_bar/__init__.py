@@ -63,8 +63,6 @@ def _get_stream(total=None) -> _Stream:
     is_enough = (total or 0) >= config.progress_bar_min()
     force = config.progress_bar_force()
     is_ci = config.is_ci()
-    # Do not check the type at run time. On Windows, colorama wraps sys.stderr
-    # and forwards flush() and isatty() with __getattr__. isinstance() fails then.
     stderr: _Stream = sys.stderr
 
     if force == '0':
@@ -132,11 +130,8 @@ def _render_bar(count, done, color, test='', failed=0) -> str:
     percent = int(done * 100 / count)
     failed_part = bar_color_red(failed) if failed else OK
     prefix = f'{percent}% | {failed_part} | {done}/{count} | '
-    # The bar has a fixed size, so it does not jump when the name or the progress change.
     widest = f'100% | {OK} | {count}/{count} | '
     bar_width = min(_BAR_SIZE, max(width - _visible_len(widest) - _MIN_NAME - 2, _MIN_BAR))
-    # A long test name does not fit in one row. Cut it.
-    # Then each redraw stays in one line.
     room = width - bar_width - _visible_len(prefix) - 2
     if _visible_len(test) > room:
         test = _truncate(test, room)
@@ -218,7 +213,6 @@ class ProgressBarFormatter:
 
     def end(self, event: EndEvent, /) -> str:
         stream = _get_stream(self._total)
-        # "\r" moves to column 0. "\x1b[2K" erases the line. "\x1b[?25h" shows the cursor.
         if stream.isatty():
             stream.write('\r\x1b[2K\x1b[?25h')
             stream.flush()

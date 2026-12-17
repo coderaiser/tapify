@@ -85,7 +85,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
         t.fail(error)
         t.end()
 
-    state.is_ended = False  # reset — validator runs after
+    state.is_ended = False
 
     if not timed_out and error is None:
         result = validate(message, assertions_count=state.assertions_count)
@@ -119,7 +119,7 @@ def _start_sync(fn, t) -> asyncio.Future:
             setter(value)
 
     def _notify(setter, value):
-        with contextlib.suppress(RuntimeError):  # the loop is already closed
+        with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(_settle, setter, value)
 
     def _target():

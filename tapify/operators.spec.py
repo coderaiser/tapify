@@ -62,8 +62,6 @@ def _(t):
 
 @test('operators: equal: nested type mismatch inside list is not caught (shallow)')
 def _(t):
-    # equal() only checks the top-level type; nested bool/int mix still
-    # compares as equal — this is the documented, shallow contract.
     t.ok(equal([1, True], [1, 1])['is'])
     t.end()
 
@@ -172,9 +170,6 @@ def _(t):
 def _(t):
     t.not_ok(op_fail(Exception('boom'))['is'])
     t.end()
-
-
-# --- init_operators wiring ---
 
 
 def _state():

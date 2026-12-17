@@ -12,7 +12,6 @@ from tapify.formatter.event import (
     from_data,
 )
 
-# event name -> (hook name, event type). The colon of "test:end" becomes an underscore.
 _EVENTS = {
     'start': ('start', StartEvent),
     'test': ('test', TestEvent),

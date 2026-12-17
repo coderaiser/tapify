@@ -56,7 +56,6 @@ def _(t):
 
     lines = _run_and_parse({'scope: x': fn})
     result = len(lines)
-    # only test_end line + end line
     t.equal(result, 2)
     t.end()
 

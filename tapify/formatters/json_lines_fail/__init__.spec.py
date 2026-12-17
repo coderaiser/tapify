@@ -26,7 +26,6 @@ def _(t):
 
     lines = _run_and_parse({'scope: ok': fn})
     result = len(lines)
-    # only the summary end line remains
     t.equal(result, 1)
     t.end()
 

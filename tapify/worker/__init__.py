@@ -36,13 +36,10 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
         finally:
             q.put(('__done__', {}))
 
-    # Keep the raw write. override_stdout replaces it. The output of the formatter
-    # must not go through the console-log redirection.
     thread = threading.Thread(target=_worker, daemon=True)
     raw_write = stream.write
 
     class _RawStream:
-        # The harness uses this encoding to replace the characters that it cannot encode.
         encoding = getattr(stream, 'encoding', None)
 
         @staticmethod
@@ -56,8 +53,6 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
     harness, _ = create_formatter(format_name)
     harness.pipe(_RawStream())
 
-    # Install the console-log redirection before the worker starts.
-    # Then the redirection captures each print() call of a test case.
     restore = _override_stdout(q)
     thread.start()
 

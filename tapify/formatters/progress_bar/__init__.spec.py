@@ -46,7 +46,7 @@ def _run(fn_map, env=None) -> str:
         for msg, fn in fn_map.items():
             t_fn(msg)(fn)
         run()
-        return buf.getvalue()[1:]  # strip leading \r
+        return buf.getvalue()[1:]
 
     return _with_env(env or {'CI': '1'}, _inner)
 
@@ -281,7 +281,6 @@ def _(t):
         sys.stderr = orig
     results = (identity('x'), named('x'), unknown('x'), fpb._devnull().__class__.__name__)
     expected = ('x', 'x', 'x', '_Devnull')
-    # not a tty → no colors
     t.deep_equal(results, expected)
     t.end()
 
@@ -339,7 +338,6 @@ def _(t):
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
     finally:
         sys.stderr = orig
-    # output is returned for the harness to write — never written twice
     t.ok(out.startswith('\r') and captured.getvalue() == '')
     t.end()
 
@@ -493,7 +491,6 @@ def _(t):
             _os.environ.pop('TAPIFY_PROGRESS_BAR', None)
         else:
             _os.environ['TAPIFY_PROGRESS_BAR'] = saved
-    # every update must be a carriage-return redraw, never a wrapped newline
     t.ok(all('\n' not in chunk for chunk in writes))
     t.end()
 
@@ -532,7 +529,6 @@ def _(t):
         else:
             os.environ['TAPIFY_PROGRESS_BAR'] = saved
 
-    # the clear sequence must go to stderr, not be embedded in stdout output
     clear_writes = [w for w in stderr_writes if '\x1b[2K' in w]
     t.ok(len(clear_writes) > 0 and '\x1b' not in out)
     t.end()

@@ -83,7 +83,7 @@ def _(t):
     )
     code = _run([name, '-f', 'tap', '--no-worker'], env={'TAPIFY_CHECK_SKIPPED': '1'})
     _cleanup(name)
-    t.equal(code, 1)  # fail beats skipped
+    t.equal(code, 1)
     t.end()
 
 
@@ -127,8 +127,6 @@ def _(t):
 @test('cli: __main__.py inside glob does not recurse')
 def _(t):
     d = tempfile.mkdtemp()
-    # "__main__.py" sorts before "z.spec.py": the nested run re-imports
-    # __main__.py before finishing → infinite recursion without the fix
     pathlib.Path(d, '__main__.py').write_text('x = 1\n')
     pathlib.Path(d, 'z.spec.py').write_text(
         'from tapify import test\n@test("scope: pass")\ndef _(t): t.ok(True); t.end()\n'
@@ -443,7 +441,6 @@ def _(t):
         mock.patch.object(worker, 'run_with_worker', side_effect=KeyboardInterrupt),
     ):
         code = main_module._run(parse_args(['-f', 'tap']))
-    # The progress bar of the running test run can write to the same stderr.
     expected = (exit_codes.WAS_STOP, True)
     t.deep_equal((code, err.getvalue().endswith('\r\x1b[2K\x1b[?25h')), expected)
     t.end()
