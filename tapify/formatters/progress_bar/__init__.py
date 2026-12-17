@@ -181,7 +181,7 @@ class ProgressBarFormatter:
         stream = _get_stream(total)
         rendered = _render_bar(total, self._done, self._color, self._current_test, self._fails)
         self.renders.append(rendered)
-        stream.write("\r" + rendered)
+        stream.write("\r" + rendered + ("\x1b[K" if stream.isatty() else ""))
 
     def success(self, _event: SuccessEvent, /) -> None:
         return None
