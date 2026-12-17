@@ -313,7 +313,7 @@ def _(t):
     h = Harness(M())
     h.pipe(None)
     h.write('start', {'total': 1})  # must not raise
-    t.ok(True)
+    t.pass_()
     t.end()
 
 

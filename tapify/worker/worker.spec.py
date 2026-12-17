@@ -15,7 +15,7 @@ def _mk(fn):
 
 
 def _pass(t):
-    t.ok(True)
+    t.pass_()
     t.end()
 
 
