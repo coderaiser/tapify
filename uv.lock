@@ -467,7 +467,7 @@ wheels = [
 
 [[package]]
 name = "tapify"
-version = "0.1.2"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "colorama", marker = "sys_platform == 'win32'" },
