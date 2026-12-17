@@ -76,5 +76,5 @@ def _(t):
     try:
         event.total = 2  # ty: ignore[invalid-assignment]
     except AttributeError:
-        t.ok(True)
+        t.pass_()
     t.end()

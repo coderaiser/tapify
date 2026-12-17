@@ -12,13 +12,13 @@ from tapify.test_case import TestCase, Validations, default_validations
 
 
 def _pass(t):
-    t.ok(True)
+    t.pass_()
     t.end()
 
 
 def _slow(t):
     time.sleep(0.05)
-    t.ok(True)
+    t.pass_()
     t.end()
 
 

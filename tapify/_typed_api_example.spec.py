@@ -12,7 +12,7 @@ from tapify import create_test, stub, test
 @test('typed api: ok passes')
 def _(t):
     t.comment('plain assertion')
-    t.ok(True)
+    t.pass_()
     t.end()
 
 
