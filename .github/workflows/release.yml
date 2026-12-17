@@ -18,7 +18,7 @@ jobs:
         uses: astral-sh/setup-uv@v3
 
       - name: Sync dependencies
-        run: uv sync
+        run: uv sync --upgrade
 
       - name: Build
         run: uv build

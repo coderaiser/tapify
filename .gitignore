@@ -8,3 +8,4 @@ dist/
 ruff_cache/
 .pytest_cache/
 .splin-cache.json
+uv.lock
