@@ -17,7 +17,7 @@ def _collect(tests):
     return result, events
 
 
-@test("run_tests: counts passes and failures")
+@test('run_tests: counts passes and failures')
 def _(t):
     def good(t2):
         t2.ok(True)
@@ -29,39 +29,39 @@ def _(t):
 
     tests = [
         TestCase(
-            message="scope: good",
+            message='scope: good',
             fn=good,
             skip=False,
             only=False,
             extensions={},
             timeout=3000,
             validations={
-                "check_duplicates": False,
-                "check_scopes": False,
-                "check_assertions_count": False,
+                'check_duplicates': False,
+                'check_scopes': False,
+                'check_assertions_count': False,
             },
         ),
         TestCase(
-            message="scope: bad",
+            message='scope: bad',
             fn=bad,
             skip=False,
             only=False,
             extensions={},
             timeout=3000,
             validations={
-                "check_duplicates": False,
-                "check_scopes": False,
-                "check_assertions_count": False,
+                'check_duplicates': False,
+                'check_scopes': False,
+                'check_assertions_count': False,
             },
         ),
     ]
     result, _events = _collect(tests)
     expected = (1, 1)
-    t.deep_equal((result["failed"], result["passed"]), expected)
+    t.deep_equal((result['failed'], result['passed']), expected)
     t.end()
 
 
-@test("run_tests: skips are counted not run")
+@test('run_tests: skips are counted not run')
 def _(t):
     ran = []
 
@@ -70,58 +70,58 @@ def _(t):
         t2.end()
 
     tests = [
-        TestCase(message="scope: s", fn=fn, skip=True, only=False, extensions={}, timeout=3000)
+        TestCase(message='scope: s', fn=fn, skip=True, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
     expected = (1, [])
-    t.deep_equal((result["skipped"], ran), expected)
+    t.deep_equal((result['skipped'], ran), expected)
     t.end()
 
 
-@test("run_tests: only filters others into skipped")
+@test('run_tests: only filters others into skipped')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
     tests = [
-        TestCase(message="scope: a", fn=fn, only=True, skip=False, extensions={}, timeout=3000),
-        TestCase(message="scope: b", fn=fn, only=False, skip=False, extensions={}, timeout=3000),
+        TestCase(message='scope: a', fn=fn, only=True, skip=False, extensions={}, timeout=3000),
+        TestCase(message='scope: b', fn=fn, only=False, skip=False, extensions={}, timeout=3000),
     ]
     result, _ = _collect(tests)
     expected = (1, 1)
-    t.deep_equal((result["passed"], result["skipped"]), expected)
+    t.deep_equal((result['passed'], result['skipped']), expected)
     t.end()
 
 
-@test("run_tests: async test functions run")
+@test('run_tests: async test functions run')
 def _(t):
     async def fn(t2):
         t2.ok(True)
         t2.end()
 
     tests = [
-        TestCase(message="scope: async", fn=fn, skip=False, only=False, extensions={}, timeout=3000)
+        TestCase(message='scope: async', fn=fn, skip=False, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
-    t.equal(result["passed"], 1)
+    t.equal(result['passed'], 1)
     t.end()
 
 
-@test("run_tests: exception in test fails it")
+@test('run_tests: exception in test fails it')
 def _(t):
     def fn(t2):
-        raise RuntimeError("boom")
+        raise RuntimeError('boom')
 
     tests = [
-        TestCase(message="scope: boom", fn=fn, skip=False, only=False, extensions={}, timeout=3000)
+        TestCase(message='scope: boom', fn=fn, skip=False, only=False, extensions={}, timeout=3000)
     ]
     result, _ = _collect(tests)
-    t.equal(result["failed"], 1)
+    t.equal(result['failed'], 1)
     t.end()
 
 
-@test("run_tests: timeout fails the test")
+@test('run_tests: timeout fails the test')
 def _(t):
     import time
 
@@ -131,14 +131,14 @@ def _(t):
         t2.end()
 
     tests = [
-        TestCase(message="scope: slow", fn=fn, skip=False, only=False, extensions={}, timeout=10)
+        TestCase(message='scope: slow', fn=fn, skip=False, only=False, extensions={}, timeout=10)
     ]
     result, _ = _collect(tests)
-    t.equal(result["failed"], 1)
+    t.equal(result['failed'], 1)
     t.end()
 
 
-@test("run_tests: is_stop aborts remaining tests")
+@test('run_tests: is_stop aborts remaining tests')
 def _(t):
     ran = []
 
@@ -148,8 +148,8 @@ def _(t):
         t2.end()
 
     tests = [
-        TestCase(message="scope: a", fn=fn, skip=False, only=False, extensions={}, timeout=3000),
-        TestCase(message="scope: b", fn=fn, skip=False, only=False, extensions={}, timeout=3000),
+        TestCase(message='scope: a', fn=fn, skip=False, only=False, extensions={}, timeout=3000),
+        TestCase(message='scope: b', fn=fn, skip=False, only=False, extensions={}, timeout=3000),
     ]
     import asyncio
 
@@ -165,11 +165,11 @@ def _(t):
 
     result = asyncio.run(run_tests(tests, formatter=Fmt(), is_stop=is_stop))
     expected = ([], 0)
-    t.deep_equal((ran, result["passed"]), expected)
+    t.deep_equal((ran, result['passed']), expected)
     t.end()
 
 
-@test("run_tests: duplicate validation fails the test")
+@test('run_tests: duplicate validation fails the test')
 def _(t):
     from tapify.validator import reset_processed, reset_validations, set_validations
 
@@ -178,36 +178,36 @@ def _(t):
         t2.end()
 
     set_validations(
-        {"check_duplicates": True, "check_scopes": False, "check_assertions_count": False}
+        {'check_duplicates': True, 'check_scopes': False, 'check_assertions_count': False}
     )
     reset_processed()
     tests = [
         TestCase(
-            message="scope: dup",
+            message='scope: dup',
             fn=fn,
-            at="file.py:1",
+            at='file.py:1',
             skip=False,
             only=False,
             extensions={},
             timeout=3000,
             validations={
-                "check_duplicates": True,
-                "check_scopes": False,
-                "check_assertions_count": False,
+                'check_duplicates': True,
+                'check_scopes': False,
+                'check_assertions_count': False,
             },
         ),
         TestCase(
-            message="scope: dup",
+            message='scope: dup',
             fn=fn,
-            at="file.py:1",
+            at='file.py:1',
             skip=False,
             only=False,
             extensions={},
             timeout=3000,
             validations={
-                "check_duplicates": True,
-                "check_scopes": False,
-                "check_assertions_count": False,
+                'check_duplicates': True,
+                'check_scopes': False,
+                'check_assertions_count': False,
             },
         ),
     ]
@@ -219,9 +219,9 @@ def _(t):
 
     result = asyncio.run(run_tests(tests, formatter=Fmt()))
     reset_processed()
-    set_validations({"check_duplicates": False})
+    set_validations({'check_duplicates': False})
     reset_validations()
-    t.equal(result["failed"], 1)
+    t.equal(result['failed'], 1)
     t.end()
 
 
@@ -234,14 +234,14 @@ def _def(message, fn, timeout=3000):
         extensions={},
         timeout=timeout,
         validations={
-            "check_duplicates": False,
-            "check_scopes": False,
-            "check_assertions_count": False,
+            'check_duplicates': False,
+            'check_scopes': False,
+            'check_assertions_count': False,
         },
     )
 
 
-@test("run_tests: operators of a timed out test do nothing")
+@test('run_tests: operators of a timed out test do nothing')
 def _(t):
     release = threading.Event()
     finished = threading.Event()
@@ -251,7 +251,7 @@ def _(t):
         t2.ok(False)
         finished.set()
 
-    _, events = _collect([_def("scope: late", late, timeout=50)])
+    _, events = _collect([_def('scope: late', late, timeout=50)])
     before = len(events)
     release.set()
     finished.wait(5)
@@ -260,7 +260,7 @@ def _(t):
     t.end()
 
 
-@test("run_tests: timed out async test is cancelled before the result")
+@test('run_tests: timed out async test is cancelled before the result')
 def _(t):
     log = []
 
@@ -268,15 +268,15 @@ def _(t):
         try:
             await asyncio.sleep(5)
         except asyncio.CancelledError:
-            log.append("cancelled")
+            log.append('cancelled')
             raise
 
     class Fmt:
         def emit(self, event, data=None, **kw):
             log.append(event)
 
-    asyncio.run(run_tests([_def("scope: slow", slow, timeout=50)], formatter=Fmt()))
-    t.ok(log.index("cancelled") < log.index("test:end"))
+    asyncio.run(run_tests([_def('scope: slow', slow, timeout=50)], formatter=Fmt()))
+    t.ok(log.index('cancelled') < log.index('test:end'))
     t.end()
 
 
@@ -285,7 +285,7 @@ class _Silent:
         pass
 
 
-@test("run_tests: late result of a timed out sync test does not break the loop")
+@test('run_tests: late result of a timed out sync test does not break the loop')
 def _(t):
     release = threading.Event()
     errors = []
@@ -295,7 +295,7 @@ def _(t):
 
     async def main():
         asyncio.get_running_loop().set_exception_handler(lambda _loop, ctx: errors.append(ctx))
-        await run_tests([_def("scope: late", late, timeout=50)], formatter=_Silent())
+        await run_tests([_def('scope: late', late, timeout=50)], formatter=_Silent())
         release.set()
         await asyncio.sleep(0.1)
 

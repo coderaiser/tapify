@@ -10,12 +10,12 @@ class FailFormatter(TapFormatter):
     """Keep the name of the current test case in this instance only."""
 
     def __init__(self):
-        self.current = ""
+        self.current = ''
 
     @override
     def test(self, event: TestEvent, /) -> str:
         self.current = event.test
-        return ""
+        return ''
 
     @override
     def success(self, _event: SuccessEvent, /) -> None:
@@ -23,7 +23,7 @@ class FailFormatter(TapFormatter):
 
     @override
     def fail(self, event: FailEvent, /) -> str:
-        return f"# {self.current}\n{format_fail(event)}"
+        return f'# {self.current}\n{format_fail(event)}'
 
 
 def create_formatter(**_) -> FailFormatter:

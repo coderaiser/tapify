@@ -17,74 +17,74 @@ def _run(fn_map) -> str:
     return buf.getvalue()
 
 
-@test("formatter_tap: success line format")
+@test('formatter_tap: success line format')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn})
-    t.match(result, r"ok 1 should be truthy")
+    result = _run({'scope: x': fn})
+    t.match(result, r'ok 1 should be truthy')
     t.end()
 
 
-@test("formatter_tap: fail line format")
+@test('formatter_tap: fail line format')
 def _(t):
     def fn(t2):
         t2.ok(False)
         t2.end()
 
-    result = _run({"scope: x": fn})
-    t.match(result, r"not ok 1 should be truthy")
+    result = _run({'scope: x': fn})
+    t.match(result, r'not ok 1 should be truthy')
     t.end()
 
 
-@test("formatter_tap: end section has plan line")
+@test('formatter_tap: end section has plan line')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn})
-    t.match(result, r"1\.\.1")
+    result = _run({'scope: x': fn})
+    t.match(result, r'1\.\.1')
     t.end()
 
 
-@test("formatter_tap: end section has ok when all pass")
+@test('formatter_tap: end section has ok when all pass')
 def _(t):
     def fn(t2):
         t2.ok(True)
         t2.end()
 
-    result = _run({"scope: x": fn})
-    t.match(result, r"# ok")
+    result = _run({'scope: x': fn})
+    t.match(result, r'# ok')
     t.end()
 
 
-@test("formatter_tap: skip counted in end")
+@test('formatter_tap: skip counted in end')
 def _(t):
     buf = io.StringIO()
     t_fn, _, run = create_test(formatter=formatter_tap, stream=buf)
 
-    @t_fn.skip("scope: skipped")
+    @t_fn.skip('scope: skipped')
     def fn(t2):
         t2.ok(True)
         t2.end()
 
     run()
     out = buf.getvalue()
-    t.ok(bool(re.search(r"# skip 1", out)) and not re.search(r"# fail", out))
+    t.ok(bool(re.search(r'# skip 1', out)) and not re.search(r'# fail', out))
     t.end()
 
 
-@test("formatter_tap: comment hook writes comment line")
+@test('formatter_tap: comment hook writes comment line')
 def _(t):
-    result = formatter_tap.create_formatter().comment(CommentEvent(message="hello"))
-    t.equal(result, "# hello\n")
+    result = formatter_tap.create_formatter().comment(CommentEvent(message='hello'))
+    t.equal(result, '# hello\n')
     t.end()
 
 
-@test("formatter_tap: test_end returns None")
+@test('formatter_tap: test_end returns None')
 def _(t):
     t.not_ok(formatter_tap.create_formatter().test_end(TestEndEvent(count=1)))
     t.end()

@@ -11,9 +11,9 @@ from typing import Concatenate, ParamSpec, Protocol, TextIO, TypedDict, TypeVar,
 
 __version__: str
 
-P = ParamSpec("P")
-R = TypeVar("R")
-TestFunction = TypeVar("TestFunction", bound=Callable[..., object])
+P = ParamSpec('P')
+R = TypeVar('R')
+TestFunction = TypeVar('TestFunction', bound=Callable[..., object])
 
 class Tap(Protocol):
     """What a test function receives as `t`. Call these to make assertions."""

@@ -14,7 +14,7 @@ from tapify.formatter.event import (
 
 
 def _j(obj) -> str:
-    return json.dumps(obj, default=str) + "\n"
+    return json.dumps(obj, default=str) + '\n'
 
 
 class JsonLinesFailFormatter:
@@ -25,7 +25,7 @@ class JsonLinesFailFormatter:
 
     def __init__(self):
         self._lines: list[str] = []
-        self._current = ""
+        self._current = ''
 
     def start(self, _event: StartEvent, /) -> None:
         return None
@@ -46,15 +46,15 @@ class JsonLinesFailFormatter:
         self._lines.append(
             _j(
                 {
-                    "test": self._current,
-                    "at": event.at,
-                    "count": event.count,
-                    "message": event.message,
-                    "operator": event.operator,
-                    "result": event.result,
-                    "expected": event.expected,
-                    "errorStack": event.error_stack,
-                    "output": event.output,
+                    'test': self._current,
+                    'at': event.at,
+                    'count': event.count,
+                    'message': event.message,
+                    'operator': event.operator,
+                    'result': event.result,
+                    'expected': event.expected,
+                    'errorStack': event.error_stack,
+                    'output': event.output,
                 }
             )
         )
@@ -63,14 +63,14 @@ class JsonLinesFailFormatter:
         self._lines.append(
             _j(
                 {
-                    "count": event.count,
-                    "passed": event.passed,
-                    "failed": event.failed,
-                    "skipped": event.skipped,
+                    'count': event.count,
+                    'passed': event.passed,
+                    'failed': event.failed,
+                    'skipped': event.skipped,
                 }
             )
         )
-        result = "".join(self._lines)
+        result = ''.join(self._lines)
         self._lines.clear()
         return result
 

@@ -5,12 +5,12 @@ from tapify.errors import UnknownFormatterError
 from tapify.formatter.harness import Harness
 
 _BUILTIN = {
-    "tap": "tapify.formatters.tap",
-    "fail": "tapify.formatters.fail",
-    "short": "tapify.formatters.short",
-    "progress-bar": "tapify.formatters.progress_bar",
-    "json-lines": "tapify.formatters.json_lines",
-    "json-lines-fail": "tapify.formatters.json_lines_fail",
+    'tap': 'tapify.formatters.tap',
+    'fail': 'tapify.formatters.fail',
+    'short': 'tapify.formatters.short',
+    'progress-bar': 'tapify.formatters.progress_bar',
+    'json-lines': 'tapify.formatters.json_lines',
+    'json-lines-fail': 'tapify.formatters.json_lines_fail',
 }
 
 
@@ -25,7 +25,7 @@ def create_formatter(name):
         if pkg:
             module = importlib.import_module(pkg)
         else:
-            eps = importlib.metadata.entry_points(group="tapify.formatter")
+            eps = importlib.metadata.entry_points(group='tapify.formatter')
             found = [ep for ep in eps if ep.name == name]
             if not found:
                 raise UnknownFormatterError(name)

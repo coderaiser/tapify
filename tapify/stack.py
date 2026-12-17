@@ -1,31 +1,31 @@
 import traceback
 from pathlib import Path
 
-_PACKAGE_DIR = Path(__file__).parent.as_posix() + "/"
+_PACKAGE_DIR = Path(__file__).parent.as_posix() + '/'
 
 _INTERNAL_DIRS = (
-    "threading.py",
-    "concurrent/",
-    "asyncio/",
-    "multiprocessing/",
-    "queue.py",
-    "runpy.py",
-    "importlib/",
+    'threading.py',
+    'concurrent/',
+    'asyncio/',
+    'multiprocessing/',
+    'queue.py',
+    'runpy.py',
+    'importlib/',
 )
 
 
 def is_internal(filename: str) -> bool:
-    filename = filename.replace("\\", "/")
+    filename = filename.replace('\\', '/')
     return any(part in filename for part in _INTERNAL_DIRS)
 
 
 def _is_user(filename: str) -> bool:
-    filename = filename.replace("\\", "/")
-    if filename.startswith("<"):
+    filename = filename.replace('\\', '/')
+    if filename.startswith('<'):
         return False
-    if "site-packages" in filename:
+    if 'site-packages' in filename:
         return False
-    if filename.startswith(_PACKAGE_DIR) and not filename.endswith(".spec.py"):
+    if filename.startswith(_PACKAGE_DIR) and not filename.endswith('.spec.py'):
         return False
     return not is_internal(filename)
 
@@ -41,7 +41,7 @@ def filter_frames(frames: list) -> list:
 
 def get_stack() -> str:
     """Return the call stack as text. Start at the user code. Omit the Python internal frames."""
-    return "".join(traceback.format_list(filter_frames(traceback.extract_stack())))
+    return ''.join(traceback.format_list(filter_frames(traceback.extract_stack())))
 
 
 def get_at() -> str:
@@ -56,6 +56,6 @@ def get_at() -> str:
     kept = [frame for frame in frames if _is_user(frame.filename)]
     if kept:
         frame = kept[-1]
-        return f"at {frame.filename}:{frame.lineno}"
+        return f'at {frame.filename}:{frame.lineno}'
     last = all_frames[-1]
-    return f"at {last.filename}:{last.lineno}"
+    return f'at {last.filename}:{last.lineno}'

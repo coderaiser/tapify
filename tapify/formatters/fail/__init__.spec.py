@@ -16,7 +16,7 @@ def _run(fn_map) -> str:
     return buf.getvalue()
 
 
-@test("formatter_fail: passing tests produce no output before fail block")
+@test('formatter_fail: passing tests produce no output before fail block')
 def _(t):
     def good(t2):
         t2.ok(True)
@@ -26,17 +26,17 @@ def _(t):
         t2.ok(False)
         t2.end()
 
-    out = _run({"scope: good": good, "scope: bad": bad})
+    out = _run({'scope: good': good, 'scope: bad': bad})
     lines = out.splitlines()
-    ok = lines[0] == "TAP version 13" and lines[1] == "# scope: bad"
-    t.ok(ok and bool(re.search(r"not ok 2 should be truthy", out)))
+    ok = lines[0] == 'TAP version 13' and lines[1] == '# scope: bad'
+    t.ok(ok and bool(re.search(r'not ok 2 should be truthy', out)))
     t.end()
 
 
-@test("formatter_fail: success and test_end produce nothing")
+@test('formatter_fail: success and test_end produce nothing')
 def _(t):
     results = (
-        formatter_fail.create_formatter().success(SuccessEvent(count=1, message="x")),
+        formatter_fail.create_formatter().success(SuccessEvent(count=1, message='x')),
         formatter_fail.create_formatter().test_end(TestEndEvent(count=1)),
     )
     expected = (None, None)
@@ -44,13 +44,13 @@ def _(t):
     t.end()
 
 
-@test("formatter_fail: comment is forwarded to tap formatter")
+@test('formatter_fail: comment is forwarded to tap formatter')
 def _(t):
     def fn(t2):
-        t2.comment("hello")
+        t2.comment('hello')
         t2.ok(True)
         t2.end()
 
-    out = _run({"scope: c": fn})
-    t.match(out, r"# hello")
+    out = _run({'scope: c': fn})
+    t.match(out, r'# hello')
     t.end()
