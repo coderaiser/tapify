@@ -56,9 +56,7 @@ def _source_files() -> list[Path]:
 
 def _places(path: Path) -> list[str]:
     rules = {boundaries.name: ['on', {**_OPTIONS, 'layer': _layer(path)}]}
-    _, places = splin(
-        path.read_text(encoding='utf-8'), plugins=[boundaries], rules=rules
-    )
+    _, places = splin(path.read_text(encoding='utf-8'), plugins=[boundaries], rules=rules)
     name = path.relative_to(_ROOT)
     return [f'{name}:{place.position.line}: {place.message}' for place in places]
 

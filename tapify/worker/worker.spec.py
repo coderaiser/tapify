@@ -139,4 +139,4 @@ def _(t):
             t.ok(False, 'expected run_with_worker to raise')
         except RuntimeError as e:
             t.equal(e, boom)
-    t.end()
+        t.end()
