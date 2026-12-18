@@ -66,7 +66,7 @@ def _register_set_case(name, accessor, variable, text, expected):
         with _env(variable, text):
             result = accessor()
             t.equal(result, expected)
-        t.end()
+            t.end()
 
 
 def _register_default_case(name, accessor, variable, default):
@@ -75,7 +75,7 @@ def _register_default_case(name, accessor, variable, default):
         with _env(variable, None):
             result = accessor()
             t.equal(result, default)
-        t.end()
+            t.end()
 
 
 for _name, _accessor, _variable, _text, _value, _default in _CASES:
@@ -88,7 +88,7 @@ def _(t):
     with _env('TAPIFY_TIMEOUT', '10'):
         result = type(config.timeout())
         t.equal(result, int)
-    t.end()
+        t.end()
 
 
 @test('config: timeout returns an int when the variable is absent')
@@ -96,14 +96,14 @@ def _(t):
     with _env('TAPIFY_TIMEOUT', None):
         result = type(config.timeout())
         t.equal(result, int)
-    t.end()
+        t.end()
 
 
 @test('config: is_ci is false when CI is an empty text')
 def _(t):
     with _env('CI', ''):
         t.not_ok(config.is_ci())
-    t.end()
+        t.end()
 
 
 def _direct_readers() -> list[str]:

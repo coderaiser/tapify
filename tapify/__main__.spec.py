@@ -344,7 +344,7 @@ def _(t):
     with _isolated_state() as state:
         main_module._configure(parse_args(['-f', 'short']))
         t.equal(state.options['format'], 'short')
-    t.end()
+        t.end()
 
 
 def _configure_bad_require():
