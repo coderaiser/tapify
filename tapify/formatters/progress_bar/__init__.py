@@ -8,10 +8,11 @@ The bar follows the cli-progress library:
 - The text shows a red count of failed assertions. It shows 👌 when the test case passes.
 """
 
+import os
 import shutil
 import sys
 import unicodedata
-from typing import Protocol
+from typing import Any, Protocol
 
 from tapify import config
 from tapify.formatter.event import (
@@ -122,8 +123,23 @@ _MIN_NAME = 10
 _MAX_BMP = 0xFFFF
 
 
-def _render_bar(count, done, color, test='', failed=0) -> str:
-    width = shutil.get_terminal_size().columns
+def _columns(stream: Any) -> int:
+    """Return the width of the terminal that the bar is drawn on.
+
+    $COLUMNS can be stale or belong to another terminal. The terminal itself knows the width.
+    """
+    if stream.isatty():
+        try:
+            return os.get_terminal_size(stream.fileno()).columns
+        except (OSError, ValueError, AttributeError):
+            pass
+    return shutil.get_terminal_size().columns
+
+
+def _render_bar(  # noqa: PLR0913 - Each argument is one part of the line.
+    count, done, color, test='', failed=0, *, width=None
+) -> str:
+    width = width or shutil.get_terminal_size().columns
     bar_color = _color_fn(color)
     count = max(int(count or 0), 1)
     done = min(max(int(done or 0), 0), count)
@@ -165,7 +181,7 @@ class ProgressBarFormatter:
         self._lines.append('TAP version 13')
         stream = _get_stream(event.total)
         if stream.isatty():
-            stream.write('\x1b[?25l')
+            stream.write('\x1b[?25l\x1b[?7l')
             stream.flush()
 
     def test(self, event: TestEvent, /) -> None:
@@ -177,7 +193,9 @@ class ProgressBarFormatter:
         self._done += 1
         total = event.total or self._total
         stream = _get_stream(total)
-        rendered = _render_bar(total, self._done, self._color, self._current_test, self._fails)
+        rendered = _render_bar(
+            total, self._done, self._color, self._current_test, self._fails, width=_columns(stream)
+        )
         self.renders.append(rendered)
         stream.write('\r' + rendered + ('\x1b[K' if stream.isatty() else ''))
 
@@ -214,7 +232,7 @@ class ProgressBarFormatter:
     def end(self, event: EndEvent, /) -> str:
         stream = _get_stream(self._total)
         if stream.isatty():
-            stream.write('\r\x1b[2K\x1b[?25h')
+            stream.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
             stream.flush()
         self._lines.append('')
         self._lines.append(f'1..{event.count}')

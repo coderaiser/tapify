@@ -110,7 +110,7 @@ def _run(args) -> int:
             return run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
     except KeyboardInterrupt:
         if sys.stderr.isatty():
-            sys.stderr.write('\r\x1b[2K\x1b[?25h')
+            sys.stderr.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
         return exit_codes.WAS_STOP
     except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())

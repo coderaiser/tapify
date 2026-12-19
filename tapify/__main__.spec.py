@@ -451,7 +451,7 @@ def _(t):
     ):
         code = main_module._run(parse_args(['-f', 'tap']))
     expected = (exit_codes.WAS_STOP, True)
-    t.deep_equal((code, err.getvalue().endswith('\r\x1b[2K\x1b[?25h')), expected)
+    t.deep_equal((code, err.getvalue().endswith('\r\x1b[2K\x1b[?7h\x1b[?25h')), expected)
     t.end()
 
 
