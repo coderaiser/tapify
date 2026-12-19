@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 - 2026-12-19
+
+### Features
+
+- progress-bar: width of the terminal it draws on, line wrap off while it runs
+
 ## 0.2.3 - 2026-12-19
 
 ### Features
