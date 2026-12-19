@@ -6,7 +6,7 @@ import traceback
 from pathlib import Path
 
 from tapify import __version__, errors, exit_codes, supertape, worker
-from tapify.cli.parse_args import parse_args
+from tapify.cli.parse_args import VALID_FORMATS, parse_args
 from tapify.stop import stop_on_interrupt
 from tapify.supertape import init
 from tapify.validator import set_validations
@@ -133,13 +133,14 @@ def _import_file(path: Path):
 
 
 def _print_help():
-    sys.stdout.write("""\
+    sys.stdout.write(
+        """\
 Usage: python -m tapify [options] [glob ...]
 
 Options:
   -h, --help                       display help
   -v, --version                    output version
-  -f, --format FORMAT              tap | fail | short | progress-bar | json-lines
+  -f, --format FORMAT              {formats}
                                    default: progress-bar (tap on CI)
   -r, --require MODULE             import module before test files (repeatable)
   -d, --check-duplicates           check duplicate test names (default: on)
@@ -150,7 +151,8 @@ Options:
       --no-check-assertions-count  turn the assertions count check off
       --no-worker                  disable worker thread
       --dry-run                    import files, do not run
-""")
+""".replace('{formats}', ' | '.join(VALID_FORMATS))
+    )
 
 
 if __name__ == '__main__':
