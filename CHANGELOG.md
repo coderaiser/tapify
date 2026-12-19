@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.3 - 2026-12-19
+
+### Features
+
+- json-lines: write a line when the test ends, like supertape
+- cli: --help lists every format that -f accepts
+
+### Tests
+
+- boundaries: add
+
+### Maintenance
+
+- readme: json-lines-fail
+- pyproject: splin: v0.5.1
+- tapify: actions: lint ☘️
+- lint
+- splin: update to v0.2.0, fix:lint
+- tapify: quotes: double -> single
+- pyproject: update
+
 ## 0.2.2 - 2026-12-17
 
 ### Bug Fixes
