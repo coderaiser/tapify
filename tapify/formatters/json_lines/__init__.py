@@ -1,4 +1,8 @@
-"""Format the events as JSON lines. Write one JSON object for each line."""
+"""Format the events as JSON lines. Write one JSON object for each line.
+
+A line of a test case is written when the test case ends. The failed assertions and the summary
+are written at the end of the run, like in supertape.
+"""
 
 import json
 
@@ -36,16 +40,14 @@ class JsonLinesFormatter:
     def test(self, event: TestEvent, /) -> None:
         self._current = event.test
 
-    def test_end(self, event: TestEndEvent, /) -> None:
-        self._lines.append(
-            _j(
-                {
-                    'count': event.count,
-                    'total': event.total,
-                    'failed': event.failed,
-                    'test': event.test,
-                }
-            )
+    def test_end(self, event: TestEndEvent, /) -> str:
+        return _j(
+            {
+                'count': event.count,
+                'total': event.total,
+                'failed': event.failed,
+                'test': event.test,
+            }
         )
 
     def fail(self, event: FailEvent, /) -> None:

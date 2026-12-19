@@ -2,7 +2,13 @@ import io
 import json
 
 from tapify import test
-from tapify.formatter.event import CommentEvent, StartEvent, SuccessEvent
+from tapify.formatter.event import (
+    CommentEvent,
+    EndEvent,
+    StartEvent,
+    SuccessEvent,
+    TestEndEvent,
+)
 from tapify.formatters import json_lines as formatter_json_lines
 from tapify.supertape import create_test
 
@@ -81,4 +87,63 @@ def _(t):
     )
     expected = (None, None, None)
     t.deep_equal(results, expected)
+    t.end()
+
+
+@test('formatter_json_lines: test_end returns its line at once')
+def _(t):
+    event = TestEndEvent(count=1, total=2, failed=0, test='scope: one')
+    result = formatter_json_lines.create_formatter().test_end(event)
+    expected = '{"count": 1, "total": 2, "failed": 0, "test": "scope: one"}\n'
+    t.equal(result, expected)
+    t.end()
+
+
+@test('formatter_json_lines: end returns only the summary when nothing failed')
+def _(t):
+    event = EndEvent(count=1, passed=1, failed=0, skipped=0)
+    result = formatter_json_lines.create_formatter().end(event)
+    expected = '{"count": 1, "passed": 1, "failed": 0, "skipped": 0}\n'
+    t.equal(result, expected)
+    t.end()
+
+
+class _Writes(io.StringIO):
+    """A stream that remembers each write apart."""
+
+    def __init__(self):
+        super().__init__()
+        self.chunks = []
+
+    def write(self, text):
+        self.chunks.append(text)
+        return len(text)
+
+
+@test('formatter_json_lines: a line is written when its test ends, not at the end of the run')
+def _(t):
+    def one(t2):
+        t2.ok(True)
+        t2.end()
+
+    stream = _Writes()
+    t_fn, _, run = create_test(formatter=formatter_json_lines, stream=stream)
+    t_fn('scope: one')(one)
+    t_fn('scope: two')(one)
+    run()
+    lines = [json.loads(chunk) for chunk in stream.chunks]
+    expected = ['scope: one', 'scope: two']
+    t.deep_equal([line['test'] for line in lines[:2]], expected)
+    t.end()
+
+
+@test('formatter_json_lines: a failed assertion comes before the summary, after the test lines')
+def _(t):
+    def bad(t2):
+        t2.ok(False)
+        t2.end()
+
+    lines = _run_and_parse({'scope: bad': bad})
+    expected = [False, True, True]
+    t.deep_equal(['operator' in line or 'passed' in line for line in lines], expected)
     t.end()
