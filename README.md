@@ -59,8 +59,11 @@ Exit codes follow supertape exactly:
 
 ## Formatters
 
-`tap`, `fail`, `short`, `progress-bar` (default), `json-lines`. Select with
-`-f/--format`. On CI the default is `tap`.
+`tap`, `fail`, `short`, `progress-bar` (default), `json-lines`, `json-lines-fail`.
+Select with `-f/--format`. On CI the default is `tap`.
+
+`json-lines` writes one JSON object for each test case and the summary.
+`json-lines-fail` writes only the failed test cases and the summary.
 
 A custom formatter is a module with a `create_formatter()` function. The
 function returns an object that implements `tapify.formatter.protocol.Formatter`.
