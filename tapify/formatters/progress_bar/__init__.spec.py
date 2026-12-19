@@ -4,6 +4,7 @@ import re
 import sys
 from collections.abc import Callable
 from typing import TypeVar
+from unittest import mock
 
 from typing_extensions import override
 
@@ -698,4 +699,106 @@ def _(t):
 
     result = _with_env({'COLUMNS': '30'}, _inner)
     t.ok(result < 30)
+    t.end()
+
+
+class _FakeTerminal(io.StringIO):
+    """A stderr that is a terminal. Remembers each write and the file number it is asked for."""
+
+    def __init__(self):
+        super().__init__()
+        self.writes = []
+
+    @override
+    def write(self, s):
+        self.writes.append(s)
+        return len(s)
+
+    @override
+    def isatty(self):
+        return True
+
+    @override
+    def fileno(self):
+        return 2
+
+
+def _on_tty(fn):
+    """Run fn with a terminal as stderr and the bar on. Return what was written."""
+    err = _FakeTerminal()
+    orig = sys.stderr
+    sys.stderr = err
+    try:
+        _with_env({'TAPIFY_PROGRESS_BAR': '1'}, fn)
+    finally:
+        sys.stderr = orig
+    return ''.join(err.writes)
+
+
+@test('formatter_progress_bar: start turns the line wrap off, a long line cannot wrap')
+def _(t):
+    def run():
+        fpb.create_formatter().start(StartEvent(total=5))
+
+    t.ok('\x1b[?7l' in _on_tty(run))
+    t.end()
+
+
+@test('formatter_progress_bar: end turns the line wrap on again')
+def _(t):
+    def run():
+        fmt = fpb.create_formatter()
+        fmt.start(StartEvent(total=5))
+        fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
+
+    t.ok(_on_tty(run).endswith('\x1b[?7h\x1b[?25h'))
+    t.end()
+
+
+@test('formatter_progress_bar: columns come from the terminal that the bar is drawn on')
+def _(t):
+    def real_size(_fd):
+        return os.terminal_size((50, 24))
+
+    stream = _FakeTerminal()
+    with mock.patch('os.get_terminal_size', real_size):
+        result = _with_env({'COLUMNS': '200'}, lambda: fpb._columns(stream))
+    t.equal(result, 50)
+    t.end()
+
+
+@test('formatter_progress_bar: columns fall back to COLUMNS when stream is not a terminal')
+def _(t):
+    result = _with_env({'COLUMNS': '77'}, lambda: fpb._columns(io.StringIO()))
+    t.equal(result, 77)
+    t.end()
+
+
+@test('formatter_progress_bar: columns fall back when the terminal cannot tell its size')
+def _(t):
+    def broken(_fd):
+        raise OSError
+
+    stream = _FakeTerminal()
+    with mock.patch('os.get_terminal_size', broken):
+        result = _with_env({'COLUMNS': '66'}, lambda: fpb._columns(stream))
+    t.equal(result, 66)
+    t.end()
+
+
+@test('formatter_progress_bar: a bar drawn on a terminal fits the width of that terminal')
+def _(t):
+    def real_size(_fd):
+        return os.terminal_size((50, 24))
+
+    def run():
+        fmt = fpb.create_formatter()
+        fmt.start(StartEvent(total=5))
+        fmt.test(TestEvent(test='scope: ' + 'long ' * 30))
+        fmt.test_end(TestEndEvent(count=1, total=5, failed=0, test='x'))
+
+    with mock.patch('os.get_terminal_size', real_size):
+        out = _with_env({'COLUMNS': '200'}, lambda: _on_tty(run))
+    line = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', out.split('\r')[-1])
+    t.ok(fpb._visible_len(line) < 50)
     t.end()
