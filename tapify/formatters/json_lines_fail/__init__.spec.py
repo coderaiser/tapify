@@ -88,9 +88,9 @@ def _(t):
 
 @test('formatter_json_lines_fail: registered as valid CLI format')
 def _(t):
-    from tapify.cli.parse_args import _VALID_FORMATS
+    from tapify.cli.parse_args import VALID_FORMATS
 
-    t.ok('json-lines-fail' in _VALID_FORMATS)
+    t.ok('json-lines-fail' in VALID_FORMATS)
     t.end()
 
 

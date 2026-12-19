@@ -11,7 +11,7 @@ from unittest import mock
 
 from tapify import __main__ as main_module
 from tapify import exit_codes, supertape, test, worker
-from tapify.cli.parse_args import parse_args
+from tapify.cli.parse_args import VALID_FORMATS, parse_args
 from tapify.validator import reset_validations
 
 _PY = sys.executable
@@ -413,6 +413,15 @@ def _(t):
     flags = ('--no-check-duplicates', '--no-check-scopes', '--no-check-assertions-count')
     expected = [True, True, True]
     t.deep_equal([flag in out.getvalue() for flag in flags], expected)
+    t.end()
+
+
+@test('cli: --help lists every format that -f accepts')
+def _(t):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        main_module._print_help()
+    t.ok(' | '.join(VALID_FORMATS) in out.getvalue())
     t.end()
 
 
