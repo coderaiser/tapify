@@ -215,11 +215,11 @@ Run every task with [Poe the Poet](https://poethepoet.natn.io): `uv run poe <tas
 | `poe minor` | check, then release a minor version |
 | `poe major` | check, then release a major version |
 
-A release task runs the checks, then bumps the version,
-updates `CHANGELOG.md`, builds, commits, tags `vMAJOR.MINOR.PATCH`, and pushes.
-The tag starts the `Release` workflow. The workflow publishes to PyPI
-([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)) and creates
-the GitHub Release from the changelog entry.
+A release task is run by [wisdom](https://github.com/coderaiser/wisdom): it runs the checks
+(the `wisdom` task), bumps the version in `pyproject.toml`, updates `ChangeLog`,
+runs `uv lock && uv build` (the `wisdom:build` task), commits, tags `vMAJOR.MINOR.PATCH`,
+pushes and creates the GitHub Release. The tag starts the `Release` workflow, which publishes
+to PyPI ([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)).
 
 Commit messages use `<type>: <scope>: <message>`. Types: `feature`, `fix`,
 `performance`, `refactor`, `documentation`, `test`, `chore`.

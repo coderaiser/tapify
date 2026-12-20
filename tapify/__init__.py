@@ -1,6 +1,7 @@
+from tapify._version import read_version
 from tapify.supertape import create_stream, create_test, init, run, stub, test
 
-__version__ = '0.2.2'
+__version__ = read_version('tapify')
 
 __all__ = [
     '__version__',

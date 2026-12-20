@@ -8,7 +8,7 @@ from tapify import test
 _ROOT = Path(__file__).parent
 
 _ALLOWED: dict[str, set[str]] = {
-    '': {'supertape'},
+    '': {'_version', 'supertape'},
     '__main__': {'', 'cli', 'errors', 'exit_codes', 'stop', 'supertape', 'validator', 'worker'},
     'cli': {'config', 'exit_codes'},
     'config': set(),
@@ -27,6 +27,7 @@ _ALLOWED: dict[str, set[str]] = {
     'supertape': {'config', 'formatter', 'run_tests', 'stack', 'test_case'},
     'test_case': set(),
     'validator': {'errors', 'test_case'},
+    '_version': set(),
     'worker': {'config', 'exit_codes', 'formatter', 'run_tests'},
 }
 
