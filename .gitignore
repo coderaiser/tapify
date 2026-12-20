@@ -7,5 +7,5 @@ dist/
 *.egg-info/
 ruff_cache/
 .pytest_cache/
-.splin-cache.json
+.splin_cache/
 uv.lock
