@@ -11,18 +11,28 @@ from tapify.formatter.event import (
 )
 
 
+def fail_details(event: FailEvent) -> list[str]:
+    """Return the lines of the compared values. Return no lines for the fail operator.
+
+    The fail operator compares nothing. It has no expected value and no result.
+    """
+    if event.operator == 'fail':
+        return []
+    return [
+        '    expected: |-',
+        f'      {event.expected}',
+        '    result: |-',
+        f'      {event.result}',
+    ]
+
+
 def format_fail(event: FailEvent, *, with_stack: bool = True) -> str:
     """Return the text of a failed assertion. Omit the stack when with_stack is false."""
     out = [f'not ok {event.count} {event.message}', '  ---', f'    operator: {event.operator}']
     if event.output:
         out.append(event.output)
     else:
-        out += [
-            '    expected: |-',
-            f'      {event.expected}',
-            '    result: |-',
-            f'      {event.result}',
-        ]
+        out += fail_details(event)
     out.append(f'    {event.at}')
     if with_stack:
         out += ['    stack: |-', event.error_stack]

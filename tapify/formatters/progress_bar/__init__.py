@@ -24,6 +24,7 @@ from tapify.formatter.event import (
     TestEndEvent,
     TestEvent,
 )
+from tapify.formatters.tap import fail_details
 
 OK = '👌'
 
@@ -217,12 +218,7 @@ class ProgressBarFormatter:
         if event.output:
             out.append(event.output)
         else:
-            out += [
-                '    expected: |-',
-                f'      {event.expected}',
-                '    result: |-',
-                f'      {event.result}',
-            ]
+            out += fail_details(event)
         out.append(f'    {event.at}')
         if config.progress_bar_stack():
             out += ['    stack: |-', event.error_stack]

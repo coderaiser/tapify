@@ -802,3 +802,37 @@ def _(t):
     line = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', out.split('\r')[-1])
     t.ok(fpb._visible_len(line) < 50)
     t.end()
+
+
+def _render_fail(event: FailEvent) -> str:
+    saved = os.environ.get('TAPIFY_PROGRESS_BAR')
+    os.environ['TAPIFY_PROGRESS_BAR'] = '1'
+    orig_stderr = sys.stderr
+    sys.stderr = io.StringIO()
+    try:
+        fmt = fpb.create_formatter('#f9d472')
+        fmt.start(StartEvent(total=1))
+        fmt.fail(event)
+        return fmt.end(EndEvent(count=1, passed=0, failed=1))
+    finally:
+        sys.stderr = orig_stderr
+        if saved is None:
+            os.environ.pop('TAPIFY_PROGRESS_BAR', None)
+        else:
+            os.environ['TAPIFY_PROGRESS_BAR'] = saved
+
+
+@test('formatter_progress_bar: fail operator has no expected and no result lines')
+def _(t):
+    event = FailEvent(at='at a.py:1', count=1, message='Timed out after 3000ms', operator='fail')
+    result = _render_fail(event)
+    t.match(result, r'(?s)\A(?!.*(expected|result):).*operator: fail')
+    t.end()
+
+
+@test('formatter_progress_bar: equal operator prints None as expected and result')
+def _(t):
+    event = FailEvent(count=1, message='m', operator='equal', result=None, expected=None)
+    result = _render_fail(event)
+    t.match(result, r'expected: \|-\n      None\n    result: \|-\n      None')
+    t.end()

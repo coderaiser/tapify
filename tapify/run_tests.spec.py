@@ -138,6 +138,42 @@ def _(t):
     t.end()
 
 
+def _timeout_fail(at):
+    import time
+
+    def fn(t2):
+        time.sleep(0.05)
+        t2.ok(True)
+        t2.end()
+
+    case = TestCase(
+        message='scope: slow', fn=fn, skip=False, only=False, extensions={}, timeout=10, at=at
+    )
+    _, events = _collect([case])
+    return next(data for name, data in events if name == 'fail')
+
+
+@test('run_tests: timeout reports the location of the test case')
+def _(t):
+    data = _timeout_fail('at /spec/a.py:7')
+    t.equal(data['at'], 'at /spec/a.py:7')
+    t.end()
+
+
+@test('run_tests: timeout reports the message with the limit')
+def _(t):
+    data = _timeout_fail('at /spec/a.py:7')
+    t.equal(data['message'], 'Timed out after 10ms')
+    t.end()
+
+
+@test('run_tests: timeout of a test case without a location falls back to the stack')
+def _(t):
+    data = _timeout_fail('')
+    t.match(data['at'], r'^at .+\.py:\d+$')
+    t.end()
+
+
 @test('run_tests: is_stop aborts remaining tests')
 def _(t):
     ran = []

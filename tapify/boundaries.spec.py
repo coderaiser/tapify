@@ -6,6 +6,7 @@ from splin.plugins import boundaries
 from tapify import test
 
 _ROOT = Path(__file__).parent
+_TIMEOUT_MS = 10_000
 
 _ALLOWED: dict[str, set[str]] = {
     '': {'_version', 'supertape'},
@@ -62,7 +63,7 @@ def _places(path: Path) -> list[str]:
     return [f'{name}:{place.position.line}: {place.message}' for place in places]
 
 
-@test('boundaries: every import follows the table of layers')
+@test('boundaries: every import follows the table of layers', timeout=_TIMEOUT_MS)
 def _(t):
     result = [problem for path in _source_files() for problem in _places(path)]
     expected = []

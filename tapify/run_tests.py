@@ -78,7 +78,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
         error = e
 
     if timed_out:
-        t.fail(Exception(f'Timed out after {timeout_ms}ms'))
+        t.fail(Exception(f'Timed out after {timeout_ms}ms'), test_def.at)
         t.end()
         state.closed = True
     elif error is not None:

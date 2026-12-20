@@ -2,7 +2,7 @@ import io
 import re
 
 from tapify import test
-from tapify.formatter.event import CommentEvent, TestEndEvent
+from tapify.formatter.event import CommentEvent, FailEvent, TestEndEvent
 from tapify.formatters import tap as formatter_tap
 from tapify.supertape import create_test
 
@@ -87,4 +87,28 @@ def _(t):
 @test('formatter_tap: test_end returns None')
 def _(t):
     t.not_ok(formatter_tap.create_formatter().test_end(TestEndEvent(count=1)))
+    t.end()
+
+
+@test('formatter_tap: fail operator has no expected and no result lines')
+def _(t):
+    event = FailEvent(at='at a.py:1', count=1, message='Timed out after 3000ms', operator='fail')
+    result = formatter_tap.format_fail(event)
+    t.match(result, r'(?s)\A(?!.*(expected|result):).*operator: fail')
+    t.end()
+
+
+@test('formatter_tap: fail operator keeps the at line')
+def _(t):
+    event = FailEvent(at='at a.py:1', count=1, message='boom', operator='fail')
+    result = formatter_tap.format_fail(event)
+    t.match(result, r'    at a\.py:1')
+    t.end()
+
+
+@test('formatter_tap: equal operator prints None as expected and result')
+def _(t):
+    event = FailEvent(count=1, message='m', operator='equal', result=None, expected=None)
+    result = formatter_tap.format_fail(event)
+    t.match(result, r'expected: \|-\n      None\n    result: \|-\n      None')
     t.end()
