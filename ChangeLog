@@ -1,0 +1,7 @@
+2026.12.20, v0.2.5
+
+fix:
+- a923d28 timout report
+
+feature:
+- e0a8ee2 tapify: release: migrate to wisdom, read version from metadata
