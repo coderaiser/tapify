@@ -102,16 +102,16 @@ dev = [
 
 [tool.poe.tasks]
 "update"=  "uv sync --upgrade"
-"test:no-worker" = "python -m tapify 'tapify/**/*.spec.py' --no-worker"
+"test:no-worker" = "tapify 'tapify/**/*.spec.py' --no-worker"
 "coverage:run" = "coverage run -m tapify 'tapify/**/*.spec.py'"
 "coverage:report" = "coverage report"
 "coverage:lcov" = "coverage lcov -o coverage.lcov"
 "types:project" = "ty check"
 "types:api" = "ty check --error all tapify/__init__.pyi tapify/_typed_api_example.spec.py"
-"lint:splin" = "python -m splin ."
+"lint:splin" = "splin ."
 "lint:check" = "ruff check ."
 "lint:format" = "ruff format --check ."
-"fix:lint:splin" = "python -m splin --fix ."
+"fix:lint:splin" = "splin --fix ."
 "fix:lint:check" = "ruff check --fix ."
 "fix:lint:format" = "ruff format ."
 "wisdom" = ["lint", "coverage", "types"]
@@ -119,7 +119,7 @@ dev = [
 
 [tool.poe.tasks.test]
 help = "Run all specs once"
-cmd = "python -m tapify 'tapify/**/*.spec.py'"
+cmd = "tapify 'tapify/**/*.spec.py'"
 
 [tool.poe.tasks.coverage]
 help = "Run specs with coverage, print the report, fail below the limit"
