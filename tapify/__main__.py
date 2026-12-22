@@ -4,6 +4,7 @@ import os
 import sys
 import traceback
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
 
 from tapify import __version__, errors, exit_codes, supertape, worker
@@ -25,16 +26,19 @@ def main():
         sys.stdout.write(f'v{__version__}\n')
         sys.exit(exit_codes.OK)
 
-    _configure(args)
     files = _collect_files(args.patterns)
+    args.worker = args.worker and bool(files) and not args.dry_run and not worker.is_traced()
+
+    if not args.worker:
+        _configure(args)
 
     if not files:
         sys.exit(exit_codes.OK)
 
-    if not args.dry_run:
+    if not args.worker and not args.dry_run:
         _load_modules(files)
 
-    sys.exit(_run(args))
+    sys.exit(_run(args, files))
 
 
 def _enable_windows_ansi():
@@ -101,12 +105,22 @@ def _load_modules(files: list[Path]):
         _import_file(file)
 
 
-def _run(args) -> int:
-    """Run the registered test cases. Return the exit code."""
-    run = worker.run_with_worker if args.worker else worker.run_without_worker
+def load_tests(args, files):
+    _configure(args)
+    _load_modules(files)
+    return supertape.get_tests(), _end
+
+
+def _run(args, files=()) -> int:
+    """Run the test cases. A worker imports the files in its own process."""
     try:
         with stop_on_interrupt() as is_stop:
-            code = run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
+            if args.worker:
+                load = partial(importlib.import_module('tapify.__main__').load_tests, args, files)
+                return worker.run_with_worker(load, format_name=args.format, is_stop=is_stop)
+            code = worker.run_without_worker(
+                supertape.get_tests(), format_name=args.format, is_stop=is_stop
+            )
             return code if code != exit_codes.OK else _end()
     except KeyboardInterrupt:
         if sys.stderr.isatty():
@@ -155,7 +169,7 @@ Options:
       --no-check-duplicates        turn the duplicate names check off
       --no-check-scopes            turn the scope format check off
       --no-check-assertions-count  turn the assertions count check off
-      --no-worker                  disable worker thread
+      --no-worker                  disable worker process
       --dry-run                    import files, do not run
 """.replace('{formats}', ' | '.join(VALID_FORMATS))
     )

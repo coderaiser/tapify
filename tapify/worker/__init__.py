@@ -1,43 +1,127 @@
 import asyncio
-import queue
+import multiprocessing
+import os
 import sys
 import threading
+import traceback
+from contextlib import suppress
 
 from tapify import config, exit_codes
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
-from tapify.worker.create_console_log import override_stdout
+from tapify.stop import stop_on_interrupt
+from tapify.worker.create_console_log import CONSOLE_LOG, override_stdout
+
+_DONE = '__done__'
+_ERROR = '__error__'
+_POLL_SECONDS = 0.05
+_PLAIN = (type(None), bool, int, float, str)
 
 
 class _QueueFormatter:
-    def __init__(self, q: queue.Queue):
+    def __init__(self, q):
         self._q = q
 
     def emit(self, event: str, data: dict | None = None, **kwargs):
         self._q.put((event, data or kwargs))
 
 
-def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
+class _Channel:
+    def __init__(self, connection):
+        self._connection = connection
+        self._lock = threading.Lock()
+
+    def put(self, item):
+        event, data = item
+        portable = {key: _portable(value) for key, value in data.items()}
+        with self._lock:
+            self._connection.send((event, portable))
+
+
+def _is_plain(value) -> bool:
+    kind = type(value)
+    if kind in _PLAIN:
+        return True
+    if kind in (list, tuple):
+        return all(map(_is_plain, value))
+    if kind is dict:
+        return all(map(_is_plain, value)) and all(map(_is_plain, value.values()))
+    return False
+
+
+def _portable(value):
+    with suppress(RecursionError):
+        if _is_plain(value):
+            return value
+    return str(value)
+
+
+def is_traced() -> bool:
+    return bool(sys.gettrace() or sys.monitoring.get_tool(sys.monitoring.COVERAGE_ID))
+
+
+def serve(connection, stopped, load):
+    channel = _Channel(connection)
+    restore = override_stdout(channel)
+    code = failure = exit_codes.FAIL
+    try:
+        with stop_on_interrupt() as is_interrupted:
+
+            def is_stop():
+                return is_interrupted() or stopped.is_set()
+
+            tests, end = load()
+            failure = exit_codes.UNHANDLED
+            formatter = _QueueFormatter(channel)
+            result = asyncio.run(run_tests(tests, formatter=formatter, is_stop=is_stop))
+            code = _exit_code(result, is_stop)
+            if code == exit_codes.OK:
+                code = end()
+    except SystemExit as error:
+        code = error.code
+    except KeyboardInterrupt:
+        code = exit_codes.WAS_STOP
+    except BaseException:  # noqa: BLE001 - Pass every error of the worker to the caller.
+        code = failure
+        channel.put((_ERROR, {'message': traceback.format_exc()}))
+    finally:
+        restore()
+        channel.put((_DONE, {'code': code}))
+
+
+def _child(load, connection, stopped):
+    with suppress(OSError):
+        sys.stdin = open(0, closefd=False)  # noqa: SIM115
+    serve(connection, stopped, load)
+
+
+def run_with_worker(load, *, format_name, stream=None, is_stop=None) -> int:
     stream = stream or sys.stdout
-    q: queue.Queue = queue.Queue()
-    result: dict | None = None
-    worker_error: BaseException | None = None
+    context = multiprocessing.get_context('spawn')
+    receiver, sender = context.Pipe(duplex=False)
+    stopped = context.Event()
+    process = context.Process(target=_child, args=(load, sender, stopped))
+    process.start()
+    sender.close()
 
-    def _worker():
-        nonlocal result, worker_error
-        try:
+    try:
+        code = _draw(receiver, stopped, format_name=format_name, stream=stream, is_stop=is_stop)
+    except BaseException:
+        process.kill()
+        raise
+    finally:
+        receiver.close()
+        process.join()
 
-            async def _run() -> dict:
-                return await run_tests(tests, formatter=_QueueFormatter(q), is_stop=is_stop)
+    if code is None:
+        sys.stderr.write(f'tapify: worker exited with code {process.exitcode}{os.linesep}')
+        return exit_codes.UNHANDLED
+    return code
 
-            result = asyncio.run(_run())
-        except BaseException as e:  # noqa: BLE001 - Pass every error of the worker to the caller.
-            worker_error = e
-        finally:
-            q.put(('__done__', {}))
 
-    thread = threading.Thread(target=_worker, daemon=True)
+def _draw(receiver, stopped, *, format_name, stream, is_stop) -> int | None:
     raw_write = stream.write
+    flush = getattr(stream, 'flush', lambda: None)
 
     class _RawStream:
         encoding = getattr(stream, 'encoding', None)
@@ -48,30 +132,29 @@ def run_with_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
 
         @staticmethod
         def flush():
-            pass
+            flush()
 
     harness, _ = create_formatter(format_name)
     harness.pipe(_RawStream())
 
-    restore = _override_stdout(q)
-    thread.start()
-
-    try:
-        while True:
-            event, data = q.get()
-            if event == '__done__':
-                break
-            if event == 'console:log':
-                raw_write(data['message'])
-                continue
+    while True:
+        if is_stop and is_stop():
+            stopped.set()
+        if not receiver.poll(_POLL_SECONDS):
+            continue
+        try:
+            event, data = receiver.recv()
+        except EOFError:
+            return None
+        if event == _DONE:
+            return data['code']
+        if event == _ERROR:
+            sys.stderr.write(data['message'])
+        elif event == CONSOLE_LOG:
+            raw_write(data['message'])
+            flush()
+        else:
             harness.write(event, data)
-    finally:
-        restore()
-
-    thread.join()
-    if worker_error is not None:
-        raise worker_error
-    return _exit_code(result or {}, is_stop)
 
 
 def run_without_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
@@ -84,10 +167,6 @@ def run_without_worker(tests, *, format_name, stream=None, is_stop=None) -> int:
 
     result = asyncio.run(_run())
     return _exit_code(result, is_stop)
-
-
-def _override_stdout(q):
-    return override_stdout(q)
 
 
 def _exit_code(result: dict, is_stop) -> int:

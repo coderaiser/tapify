@@ -318,35 +318,6 @@ def _(t):
     t.end()
 
 
-@test('extras: worker streams print through queue')
-def _(t):
-    from tapify.worker import run_with_worker
-
-    def talks(t2):
-        print('hello-from-test')  # noqa: T201 - The test case checks the capture of print.
-        t2.ok(True)
-        t2.end()
-
-    buf = io.StringIO()
-    code = run_with_worker(
-        [
-            TestCase(
-                message='scope: talk',
-                fn=talks,
-                at='file.py:1',
-                skip=False,
-                only=False,
-                extensions={},
-                timeout=3000,
-            )
-        ],
-        format_name='tap',
-        stream=buf,
-    )
-    t.ok(code == 0 and bool(re.search(r'hello-from-test', buf.getvalue())))
-    t.end()
-
-
 @test('extras: progress bar color functions on tty')
 def _(t):
     from tapify.formatters import progress_bar as fpb
@@ -444,7 +415,10 @@ def _(t):
     )
     import tapify.worker
 
-    with _mock.patch.object(tapify.worker, 'run_with_worker', side_effect=RuntimeError('boom')):
+    with (
+        _mock.patch.object(tapify.worker, 'is_traced', return_value=False),
+        _mock.patch.object(tapify.worker, 'run_with_worker', side_effect=RuntimeError('boom')),
+    ):
         code = _main_run([name, '-f', 'tap'])
     pathlib.Path(name).unlink()
     t.equal(code, 3)

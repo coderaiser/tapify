@@ -29,7 +29,7 @@ _ALLOWED: dict[str, set[str]] = {
     'test_case': set(),
     'validator': {'errors', 'test_case'},
     '_version': set(),
-    'worker': {'config', 'exit_codes', 'formatter', 'run_tests'},
+    'worker': {'config', 'exit_codes', 'formatter', 'run_tests', 'stop'},
 }
 
 _OPTIONS = {

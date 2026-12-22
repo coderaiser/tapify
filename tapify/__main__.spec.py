@@ -563,3 +563,30 @@ def _(t):
     result = _run_hook(ok=True, code='1 / 0')
     t.equal(result, exit_codes.UNHANDLED)
     t.end()
+
+
+@test('cli: load_tests returns the test cases of the files')
+def _(t):
+    name = _write_spec(
+        'from tapify import test\n@test("scope: loaded")\ndef _(t): t.ok(True); t.end()\n'
+    )
+    with _isolated_state():
+        tests = main_module.load_tests(parse_args(['-f', 'tap']), [pathlib.Path(name)])[0]
+        messages = [case.message for case in tests]
+    _cleanup(name)
+    expected = ['scope: loaded']
+    t.deep_equal(messages, expected)
+    t.end()
+
+
+@test('cli: _run with a worker gives the files to the worker')
+def _(t):
+    with (
+        _isolated_state(),
+        mock.patch.object(worker, 'run_with_worker', return_value=0) as run,
+    ):
+        main_module._run(parse_args(['-f', 'tap']), ['a.spec.py'])
+    result = run.call_args.args[0].args[1]
+    expected = ['a.spec.py']
+    t.deep_equal(result, expected)
+    t.end()
