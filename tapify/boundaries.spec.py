@@ -65,7 +65,7 @@ def _places(path: Path) -> list[str]:
 
 @test('boundaries: every import follows the table of layers', timeout=_TIMEOUT_MS)
 def _(t):
-    result = [problem for path in _source_files() for problem in _places(path)]
+    result = [*_places(path) for path in _source_files()]
     expected = []
     t.deep_equal(result, expected)
     t.end()
