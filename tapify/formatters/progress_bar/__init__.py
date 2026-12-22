@@ -15,7 +15,8 @@ import unicodedata
 from typing import Any, Protocol
 
 from tapify import config
-from tapify.formatter.event import (
+from tapify.formatters.tap import fail_details
+lazy from tapify.formatter.event import (
     CommentEvent,
     EndEvent,
     FailEvent,
@@ -24,7 +25,6 @@ from tapify.formatter.event import (
     TestEndEvent,
     TestEvent,
 )
-from tapify.formatters.tap import fail_details
 
 OK = '👌'
 
@@ -132,7 +132,7 @@ def _columns(stream: Any) -> int:
     if stream.isatty():
         try:
             return os.get_terminal_size(stream.fileno()).columns
-        except (OSError, ValueError, AttributeError):
+        except OSError, ValueError, AttributeError:
             pass
     return shutil.get_terminal_size().columns
 

@@ -1,6 +1,6 @@
 """Format the events as TAP. TAP is the Test Anything Protocol."""
 
-from tapify.formatter.event import (
+lazy from tapify.formatter.event import (
     CommentEvent,
     EndEvent,
     FailEvent,

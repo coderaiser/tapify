@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from tapify.formatter.protocol import EventSink
+lazy from tapify.formatter.protocol import EventSink
 
 
 @dataclass(slots=True)

@@ -1,9 +1,9 @@
 """Format the events as TAP. Omit the stack of a failed assertion."""
 
-from typing_extensions import override
+from typing import override
 
-from tapify.formatter.event import FailEvent
 from tapify.formatters.tap import TapFormatter, format_fail
+lazy from tapify.formatter.event import FailEvent
 
 
 class ShortFormatter(TapFormatter):

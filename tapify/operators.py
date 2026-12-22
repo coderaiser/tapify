@@ -3,16 +3,16 @@ import re
 import traceback
 import types
 import typing
-from collections.abc import Callable
 from typing import Any, TypedDict
+lazy from collections.abc import Callable
 
 from deepdiff import DeepDiff
 from deepdiff.operator import BaseOperator
 
 from tapify.diff import diff as _diff
 from tapify.format import format_output
-from tapify.runner_state import RunnerState
 from tapify.stack import filter_frames, get_at, get_stack, is_internal
+lazy from tapify.runner_state import RunnerState
 
 OperatorResult = TypedDict(
     'OperatorResult',

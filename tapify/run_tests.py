@@ -4,11 +4,11 @@ import inspect
 import threading
 
 from tapify import config
-from tapify.formatter.protocol import EventSink
 from tapify.is_debug import is_debug
 from tapify.operators import init_operators
 from tapify.runner_state import Counts, RunnerState
 from tapify.validator import create_validator
+lazy from tapify.formatter.protocol import EventSink
 
 
 async def run_tests(tests: list, *, formatter: EventSink, is_stop=None) -> dict:

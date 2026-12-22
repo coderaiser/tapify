@@ -2,11 +2,9 @@ import io
 import os
 import re
 import sys
-from collections.abc import Callable
-from typing import TypeVar
+from typing import override
 from unittest import mock
-
-from typing_extensions import override
+lazy from collections.abc import Callable
 
 from tapify import test
 from tapify.formatter.event import (
@@ -20,10 +18,8 @@ from tapify.formatter.event import (
 from tapify.formatters import progress_bar as fpb
 from tapify.supertape import create_test
 
-_Result = TypeVar('_Result')
 
-
-def _with_env(env: dict[str, str | None], fn: Callable[[], _Result]) -> _Result:
+def _with_env[Result](env: dict[str, str | None], fn: Callable[[], Result]) -> Result:
     saved = {k: os.environ.get(k) for k in env}
     for k, v in env.items():
         if v is None:

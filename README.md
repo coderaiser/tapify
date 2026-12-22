@@ -21,7 +21,7 @@ Or add it to a project as a development dependency:
 uv add --dev tapify
 ```
 
-Python 3.11 or newer.
+Python 3.15 or newer.
 
 ## Usage
 

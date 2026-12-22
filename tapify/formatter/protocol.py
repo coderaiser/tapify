@@ -2,7 +2,7 @@
 
 from typing import Any, Protocol, runtime_checkable
 
-from tapify.formatter.event import (
+lazy from tapify.formatter.event import (
     CommentEvent,
     EndEvent,
     FailEvent,

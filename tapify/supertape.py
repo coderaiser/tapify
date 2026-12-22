@@ -113,7 +113,7 @@ class TestFn:
     def skip(self, message: str, fn=None, **options):
         return self(message, fn, skip=True, **options)
 
-    def extend(self, extensions: dict) -> 'TestFn':
+    def extend(self, extensions: dict) -> TestFn:
         merged = dict(self._extensions)
         merged.update(extensions)
         return TestFn(self._register, merged)

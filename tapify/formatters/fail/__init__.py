@@ -1,9 +1,9 @@
 """Format the events as TAP. Write only the failed test cases."""
 
-from typing_extensions import override
+from typing import override
 
-from tapify.formatter.event import FailEvent, SuccessEvent, TestEvent
 from tapify.formatters.tap import TapFormatter, format_fail
+lazy from tapify.formatter.event import FailEvent, SuccessEvent, TestEvent
 
 
 class FailFormatter(TapFormatter):

@@ -1,7 +1,7 @@
 import signal
 import threading
-from collections.abc import Callable, Generator
 from contextlib import contextmanager
+lazy from collections.abc import Callable, Generator
 
 
 @contextmanager

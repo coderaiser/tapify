@@ -6,7 +6,7 @@ are written at the end of the run, like in supertape.
 
 import json
 
-from tapify.formatter.event import (
+lazy from tapify.formatter.event import (
     CommentEvent,
     EndEvent,
     FailEvent,
