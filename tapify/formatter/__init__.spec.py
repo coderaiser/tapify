@@ -27,7 +27,8 @@ def _(t):
     harness.pipe(buf)
     facade.emit('start', {'total': 5})
     result = buf.getvalue()
-    t.equal(result, 'total=5')
+    expected = 'total=5'
+    t.equal(result, expected)
     t.end()
 
 
@@ -51,7 +52,8 @@ def _(t):
     harness.pipe(buf)
     facade.emit('success', count=1, message='hi')
     result = buf.getvalue()
-    t.equal(result, 'ok 1 hi\n')
+    expected = 'ok 1 hi\n'
+    t.equal(result, expected)
     t.end()
 
 

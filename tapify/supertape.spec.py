@@ -21,7 +21,8 @@ def _(t):
     init({'format': 'fail'})
     result = supertape.get_options()['format']
     init({'format': 'tap'})
-    t.equal(result, 'fail')
+    expected = 'fail'
+    t.equal(result, expected)
     t.end()
 
 
@@ -130,7 +131,8 @@ def _(t):
 
     fake_t = type('T', (), {'ok': staticmethod(lambda v: None)})()
     result = fn(fake_t)
-    t.equal(result, 'done')
+    expected = 'done'
+    t.equal(result, expected)
     t.end()
 
 
@@ -359,7 +361,8 @@ def _(t):
         state=state,
     )
     expected = {'check_duplicates': False, 'check_scopes': False, 'check_assertions_count': False}
-    t.equal(state.tests[0].validations, expected)
+    result = state.tests[0].validations
+    t.equal(result, expected)
     t.end()
 
 
@@ -378,7 +381,8 @@ def _(t):
     local_test = supertape._create_local_test(cases)
     local_test('scope: all', _noop, validations={'check_scopes': False}, check_duplicates=False)
     expected = {'check_scopes': False}
-    t.deep_equal(cases[0].validations, expected)
+    result = cases[0].validations
+    t.deep_equal(result, expected)
     t.end()
 
 
@@ -386,5 +390,6 @@ def _(t):
 def _(t):
     state = SupertapeState()
     supertape.test('scope: slow', _noop, timeout=10, state=state)
-    t.equal(state.tests[0].timeout, 10)
+    result = state.tests[0].timeout
+    t.equal(result, 10)
     t.end()

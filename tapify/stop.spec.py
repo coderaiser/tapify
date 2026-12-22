@@ -54,7 +54,9 @@ def _(t):
     fake = _Signals()
     with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
         pass
-    t.equal(fake.handler, 'previous')
+    result = fake.handler
+    expected = 'previous'
+    t.equal(result, expected)
     t.end()
 
 
@@ -64,7 +66,8 @@ def _(t):
     fake.handler = None
     with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
         pass
-    t.equal(fake.handler, signal.SIG_DFL)
+    result = fake.handler
+    t.equal(result, signal.SIG_DFL)
     t.end()
 
 

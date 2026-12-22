@@ -187,7 +187,9 @@ def _(t):
     state, events = _state()
     ops = init_operators(state)
     ops.ok(True)
-    t.equal(events[0][0], 'success')
+    result = events[0][0]
+    expected = 'success'
+    t.equal(result, expected)
     t.end()
 
 

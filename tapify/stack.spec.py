@@ -53,7 +53,8 @@ def _(t):
     ]
     with mock.patch('tapify.stack.traceback.extract_stack', return_value=frames):
         at = get_at()
-    t.equal(at, 'at <frozen runpy>:198')
+    expected = 'at <frozen runpy>:198'
+    t.equal(at, expected)
     t.end()
 
 
@@ -65,7 +66,8 @@ def _(t):
     ]
     with mock.patch('tapify.stack.traceback.extract_stack', return_value=frames):
         at = get_at()
-    t.equal(at, 'at user.py:42')
+    expected = 'at user.py:42'
+    t.equal(at, expected)
     t.end()
 
 
@@ -77,7 +79,8 @@ def _(t):
     ]
     with mock.patch('tapify.stack.traceback.extract_stack', return_value=frames):
         at = get_at()
-    t.equal(at, 'at user.py:42')
+    expected = 'at user.py:42'
+    t.equal(at, expected)
     t.end()
 
 
@@ -93,7 +96,8 @@ def _(t):
     ]
     with mock.patch('tapify.stack.traceback.extract_stack', return_value=frames):
         at = get_at()
-    t.equal(at, 'at user.py:42')
+    expected = 'at user.py:42'
+    t.equal(at, expected)
     t.end()
 
 

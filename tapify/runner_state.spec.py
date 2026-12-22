@@ -19,7 +19,8 @@ def _(t):
 def _(t):
     counts = Counts()
     counts.inc_count()
-    t.equal(counts.count, 1)
+    result = counts.count
+    t.equal(result, 1)
     t.end()
 
 
@@ -27,7 +28,8 @@ def _(t):
 def _(t):
     counts = Counts()
     counts.inc_failed()
-    t.equal(counts.failed, 1)
+    result = counts.failed
+    t.equal(result, 1)
     t.end()
 
 
@@ -35,7 +37,8 @@ def _(t):
 def _(t):
     counts = Counts()
     counts.inc_passed()
-    t.equal(counts.passed, 1)
+    result = counts.passed
+    t.equal(result, 1)
     t.end()
 
 
@@ -52,7 +55,8 @@ def _(t):
     first = RunnerState(formatter=_Sink())
     second = RunnerState(formatter=_Sink())
     first.counts.inc_count()
-    t.equal(second.counts.count, 0)
+    result = second.counts.count
+    t.equal(result, 0)
     t.end()
 
 

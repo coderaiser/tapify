@@ -80,7 +80,8 @@ def _(t):
 @test('formatter_tap: comment hook writes comment line')
 def _(t):
     result = formatter_tap.create_formatter().comment(CommentEvent(message='hello'))
-    t.equal(result, '# hello\n')
+    expected = '# hello\n'
+    t.equal(result, expected)
     t.end()
 
 

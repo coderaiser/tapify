@@ -64,7 +64,8 @@ def _(t):
         result = _colorize('- x')
     finally:
         sys.stdout = orig
-    t.equal(result, '- x')
+    expected = '- x'
+    t.equal(result, expected)
     t.end()
 
 

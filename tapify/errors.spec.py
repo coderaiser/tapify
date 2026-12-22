@@ -10,16 +10,18 @@ from tapify.errors import (
 @test('errors: AsyncWithoutAwaitError has the default message')
 def _(t):
     result = str(AsyncWithoutAwaitError())
-    t.equal(result, "☝️ Looks like 'async' operator called without 'await'")
+    expected = "☝️ Looks like 'async' operator called without 'await'"
+    t.equal(result, expected)
     t.end()
 
 
 @test('errors: AsyncWithoutAwaitError appends the stack to the message')
 def _(t):
     result = str(AsyncWithoutAwaitError('stack'))
+    expected = "☝️ Looks like 'async' operator called without 'await': stack"
     t.equal(
         result,
-        "☝️ Looks like 'async' operator called without 'await': stack",
+        expected,
     )
     t.end()
 
@@ -33,9 +35,10 @@ def _(t):
 @test('errors: MessageNotFoundError names the message')
 def _(t):
     result = str(MessageNotFoundError('scope: a'))
+    expected = "☝️ Looks like message cannot be found in tests: 'scope: a'"
     t.equal(
         result,
-        "☝️ Looks like message cannot be found in tests: 'scope: a'",
+        expected,
     )
     t.end()
 
@@ -49,7 +52,8 @@ def _(t):
 @test('errors: UnknownFormatterError names the formatter')
 def _(t):
     result = str(UnknownFormatterError('x'))
-    t.equal(result, "Unknown formatter: 'x'")
+    expected = "Unknown formatter: 'x'"
+    t.equal(result, expected)
     t.end()
 
 
@@ -62,7 +66,8 @@ def _(t):
 @test('errors: NoModuleSpecError names the path')
 def _(t):
     result = str(NoModuleSpecError('a.py'))
-    t.equal(result, 'Cannot load a module spec for: a.py')
+    expected = 'Cannot load a module spec for: a.py'
+    t.equal(result, expected)
     t.end()
 
 

@@ -42,13 +42,17 @@ def _(t):
 
 @test('event: success event has count and message')
 def _(t):
-    t.equal(SuccessEvent(count=1, message='m').message, 'm')
+    result = SuccessEvent(count=1, message='m').message
+    expected = 'm'
+    t.equal(result, expected)
     t.end()
 
 
 @test('event: comment event has message')
 def _(t):
-    t.equal(CommentEvent(message='m').message, 'm')
+    result = CommentEvent(message='m').message
+    expected = 'm'
+    t.equal(result, expected)
     t.end()
 
 

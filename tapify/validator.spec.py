@@ -156,7 +156,8 @@ def _(t):
 
 @test('validator: a new state starts with the default validations')
 def _(t):
-    t.deep_equal(ValidatorState().validations, default_validations())
+    result = ValidatorState().validations
+    t.deep_equal(result, default_validations())
     t.end()
 
 
@@ -165,5 +166,6 @@ def _(t):
     state = ValidatorState()
     set_validations({'check_scopes': False}, state=state)
     reset_validations(state=state)
-    t.deep_equal(state.validations, default_validations())
+    result = state.validations
+    t.deep_equal(result, default_validations())
     t.end()

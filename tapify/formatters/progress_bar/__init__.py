@@ -12,6 +12,7 @@ import os
 import shutil
 import sys
 import unicodedata
+from contextlib import suppress
 from typing import Any, Protocol
 
 from tapify import config
@@ -130,10 +131,8 @@ def _columns(stream: Any) -> int:
     $COLUMNS can be stale or belong to another terminal. The terminal itself knows the width.
     """
     if stream.isatty():
-        try:
+        with suppress(OSError, ValueError, AttributeError):
             return os.get_terminal_size(stream.fileno()).columns
-        except OSError, ValueError, AttributeError:
-            pass
     return shutil.get_terminal_size().columns
 
 

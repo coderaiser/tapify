@@ -37,7 +37,8 @@ def _(t):
         t2.end()
 
     lines = _run_and_parse({'scope: ok': fn})
-    t.equal(lines[0]['passed'], 1)
+    result = lines[0]['passed']
+    t.equal(result, 1)
     t.end()
 
 
@@ -49,7 +50,9 @@ def _(t):
 
     lines = _run_and_parse({'scope: failing': fn})
     fail_lines = [line for line in lines if 'operator' in line]
-    t.equal(fail_lines[0]['test'], 'scope: failing')
+    result = fail_lines[0]['test']
+    expected = 'scope: failing'
+    t.equal(result, expected)
     t.end()
 
 
@@ -60,7 +63,8 @@ def _(t):
         t2.end()
 
     lines = _run_and_parse({'scope: failing': fn})
-    t.equal(lines[-1]['failed'], 1)
+    result = lines[-1]['failed']
+    t.equal(result, 1)
     t.end()
 
 
@@ -99,8 +103,9 @@ def _(t):
     from tapify.formatter import _BUILTIN
 
     result = _BUILTIN.get('json-lines-fail')
+    expected = 'tapify.formatters.json_lines_fail'
 
-    t.equal(result, 'tapify.formatters.json_lines_fail')
+    t.equal(result, expected)
     t.end()
 
 

@@ -201,7 +201,8 @@ def _(t):
 def _(t):
     def _inner():
         result = fpb._format_ok()
-        t.equal(result, '# ✅  ok')
+        expected = '# ✅  ok'
+        t.equal(result, expected)
 
     _with_env({'TERMINAL_EMULATOR': 'JetBrains-JediTerm'}, _inner)
     t.end()
@@ -296,7 +297,8 @@ def _(t):
     finally:
         sys.stderr = orig
     result = named('x')
-    t.equal(result, '\x1b[31mx\x1b[39m')
+    expected = '\x1b[31mx\x1b[39m'
+    t.equal(result, expected)
     t.end()
 
 
@@ -431,7 +433,8 @@ def _(t):
         colored = fpb.bar_color_red(3)
     finally:
         sys.stderr = orig
-    t.equal(colored, '\x1b[31m3\x1b[39m')
+    expected = '\x1b[31m3\x1b[39m'
+    t.equal(colored, expected)
     t.end()
 
 
@@ -569,14 +572,16 @@ def _(t):
 @test('formatter_progress_bar: _truncate fits limit and marks cut')
 def _(t):
     result = fpb._truncate('hello world', 5)
-    t.equal(result, 'hell…')
+    expected = 'hell…'
+    t.equal(result, expected)
     t.end()
 
 
 @test('formatter_progress_bar: _truncate keeps short strings')
 def _(t):
     result = fpb._truncate('hi', 5)
-    t.equal(result, 'hi')
+    expected = 'hi'
+    t.equal(result, expected)
     t.end()
 
 
@@ -589,7 +594,8 @@ def _(t):
 @test('formatter_progress_bar: _truncate respects wide char widths')
 def _(t):
     result = fpb._truncate('a👌b', 3)
-    t.equal(result, 'a…')
+    expected = 'a…'
+    t.equal(result, expected)
     t.end()
 
 

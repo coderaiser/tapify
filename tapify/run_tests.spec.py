@@ -156,14 +156,18 @@ def _timeout_fail(at):
 @test('run_tests: timeout reports the location of the test case')
 def _(t):
     data = _timeout_fail('at /spec/a.py:7')
-    t.equal(data['at'], 'at /spec/a.py:7')
+    result = data['at']
+    expected = 'at /spec/a.py:7'
+    t.equal(result, expected)
     t.end()
 
 
 @test('run_tests: timeout reports the message with the limit')
 def _(t):
     data = _timeout_fail('at /spec/a.py:7')
-    t.equal(data['message'], 'Timed out after 10ms')
+    result = data['message']
+    expected = 'Timed out after 10ms'
+    t.equal(result, expected)
     t.end()
 
 

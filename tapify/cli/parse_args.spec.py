@@ -7,7 +7,9 @@ from tapify.cli.parse_args import parse_args
 @test('parse_args: default format is progress-bar outside CI')
 def _(t):
     os.environ.pop('CI', None)
-    t.equal(parse_args([]).format, 'progress-bar')
+    result = parse_args([]).format
+    expected = 'progress-bar'
+    t.equal(result, expected)
     t.end()
 
 
@@ -16,13 +18,16 @@ def _(t):
     os.environ['CI'] = '1'
     result = parse_args([]).format
     os.environ.pop('CI')
-    t.equal(result, 'tap')
+    expected = 'tap'
+    t.equal(result, expected)
     t.end()
 
 
 @test('parse_args: -f overrides default')
 def _(t):
-    t.equal(parse_args(['-f', 'fail']).format, 'fail')
+    result = parse_args(['-f', 'fail']).format
+    expected = 'fail'
+    t.equal(result, expected)
     t.end()
 
 
@@ -104,7 +109,8 @@ def _(t):
 def _(t):
     args = parse_args(['-r', 'json', '-r', 'os'])
     expected = ['json', 'os']
-    t.deep_equal(args.require, expected)
+    result = args.require
+    t.deep_equal(result, expected)
     t.end()
 
 

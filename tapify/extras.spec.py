@@ -284,7 +284,8 @@ def _(t):
     supertape.test('scope: direct', fn)
     result = supertape.get_tests()[-1].message
     supertape.reset()
-    t.equal(result, 'scope: direct')
+    expected = 'scope: direct'
+    t.equal(result, expected)
     t.end()
 
 
@@ -604,7 +605,8 @@ def _(t):
     h = Harness(M(), sink)
     h.write('start', {'total': 2})
     expected = ['total=2']
-    t.deep_equal(sink.data, expected)
+    result = sink.data
+    t.deep_equal(result, expected)
     t.end()
 
 

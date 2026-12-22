@@ -3,6 +3,7 @@ import importlib.util
 import os
 import sys
 import traceback
+from contextlib import suppress
 from pathlib import Path
 
 from tapify import __version__, errors, exit_codes, supertape, worker
@@ -39,12 +40,10 @@ def main():
 def _enable_windows_ansi():
     """Enable the ANSI escape codes of a Windows console."""
     if os.name == 'nt':
-        try:
+        with suppress(ImportError):
             import colorama  # noqa: PLC0415 - Import colorama on Windows only.
 
             colorama.just_fix_windows_console()
-        except ImportError:
-            pass
 
 
 def _configure(args):

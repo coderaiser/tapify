@@ -18,7 +18,8 @@ def _(t):
     h = Harness(_Mod(), buf)
     h.write('start', {'total': 3})
     result = buf.getvalue()
-    t.equal(result, 'start 3\n')
+    expected = 'start 3\n'
+    t.equal(result, expected)
     t.end()
 
 

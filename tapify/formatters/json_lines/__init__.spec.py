@@ -49,7 +49,8 @@ def _(t):
 
     run()
     lines = [json.loads(line) for line in buf.getvalue().splitlines() if line.strip()]
-    t.equal(lines[-1]['skipped'], 1)
+    result = lines[-1]['skipped']
+    t.equal(result, 1)
     t.end()
 
 
@@ -74,7 +75,9 @@ def _(t):
 
     lines = _run_and_parse({'scope: failing': fn})
     fail_lines = [line for line in lines if 'operator' in line]
-    t.equal(fail_lines[0]['test'], 'scope: failing')
+    result = fail_lines[0]['test']
+    expected = 'scope: failing'
+    t.equal(result, expected)
     t.end()
 
 

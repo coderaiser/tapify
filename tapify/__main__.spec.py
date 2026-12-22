@@ -343,7 +343,9 @@ def _(t):
 def _(t):
     with _isolated_state() as state:
         main_module._configure(parse_args(['-f', 'short']))
-        t.equal(state.options['format'], 'short')
+        result = state.options['format']
+        expected = 'short'
+        t.equal(result, expected)
         t.end()
 
 
@@ -361,7 +363,8 @@ def _configure_bad_require():
 
 @test('cli: _configure exits with UNHANDLED when a required module fails')
 def _(t):
-    t.equal(_configure_bad_require()[0], exit_codes.UNHANDLED)
+    result = _configure_bad_require()[0]
+    t.equal(result, exit_codes.UNHANDLED)
     t.end()
 
 
