@@ -27,6 +27,10 @@ def _noop(_event) -> None:
     return None
 
 
+def _idle() -> None:
+    return None
+
+
 class Harness:
     def __init__(self, module, stream=None):
         self._hooks = self._prepare(module)
@@ -37,10 +41,15 @@ class Harness:
     def _prepare(module) -> dict:
         """Fill the missing hooks with no-ops. Support the create_formatter() protocol."""
         provider = module.create_formatter() if hasattr(module, 'create_formatter') else module
-        return {
+        hooks = {
             hook_name: getattr(provider, hook_name, None) or _noop
             for hook_name, _ in _EVENTS.values()
         }
+        hooks['tick'] = getattr(provider, 'tick', None) or _idle
+        return hooks
+
+    def tick(self) -> None:
+        self._hooks['tick']()
 
     def write(self, event: str, data: dict):
         if self._ended:

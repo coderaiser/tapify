@@ -11,6 +11,7 @@ The bar follows the cli-progress library:
 import os
 import shutil
 import sys
+import time
 import unicodedata
 from contextlib import suppress
 from typing import Any, Protocol
@@ -28,6 +29,7 @@ lazy from tapify.formatter.event import (
 )
 
 OK = '👌'
+FRAME_SECONDS = 0.1
 
 
 def bar_color_red(count: int) -> str:
@@ -171,6 +173,8 @@ class ProgressBarFormatter:
         self._done = 0
         self._fails = 0
         self.renders: list[str] = []
+        self._pending: tuple[_Stream, str] | None = None
+        self._drawn = float('-inf')
 
     def start(self, event: StartEvent, /) -> None:
         self._total = event.total
@@ -178,6 +182,8 @@ class ProgressBarFormatter:
         self._fails = 0
         self._lines.clear()
         self.renders.clear()
+        self._pending = None
+        self._drawn = float('-inf')
         self._lines.append('TAP version 13')
         stream = _get_stream(event.total)
         if stream.isatty():
@@ -197,7 +203,21 @@ class ProgressBarFormatter:
             total, self._done, self._color, self._current_test, self._fails, width=_columns(stream)
         )
         self.renders.append(rendered)
-        stream.write('\r' + rendered + ('\x1b[K' if stream.isatty() else ''))
+        if not stream.isatty():
+            stream.write('\r' + rendered)
+            return
+        self._pending = (stream, rendered)
+        self.tick()
+
+    def tick(self) -> None:
+        now = time.monotonic()
+        if not self._pending or now - self._drawn < FRAME_SECONDS:
+            return
+        stream, rendered = self._pending
+        self._pending = None
+        self._drawn = now
+        stream.write('\r' + rendered + '\x1b[K')
+        stream.flush()
 
     def success(self, _event: SuccessEvent, /) -> None:
         return None
@@ -225,6 +245,8 @@ class ProgressBarFormatter:
         self._lines.append('\n'.join(out))
 
     def end(self, event: EndEvent, /) -> str:
+        self._drawn = float('-inf')
+        self.tick()
         stream = _get_stream(self._total)
         if stream.isatty():
             stream.write('\r\x1b[2K\x1b[?7h\x1b[?25h')

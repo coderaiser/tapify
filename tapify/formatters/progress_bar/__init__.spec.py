@@ -838,3 +838,31 @@ def _(t):
     result = _render_fail(event)
     t.match(result, r'expected: \|-\n      None\n    result: \|-\n      None')
     t.end()
+
+
+def _frames(*moments):
+    fmt = fpb.create_formatter('red')
+    stream = _Tty()
+    with (
+        mock.patch('tapify.formatters.progress_bar._get_stream', return_value=stream),
+        mock.patch('tapify.formatters.progress_bar.time', **{'monotonic.side_effect': moments}),
+    ):
+        for _moment in moments:
+            fmt.test_end(TestEndEvent(total=1000, test='scope: frame'))
+    return stream.getvalue()
+
+
+@test('formatter_progress_bar: draws one frame in 100ms')
+def _(t):
+    result = _frames(1.0, 1.01, 1.05).count('\r')
+    expected = 1
+    t.equal(result, expected)
+    t.end()
+
+
+@test('formatter_progress_bar: draws the next frame after 100ms')
+def _(t):
+    result = _frames(1.0, 1.01, 1.2).count('\r')
+    expected = 2
+    t.equal(result, expected)
+    t.end()

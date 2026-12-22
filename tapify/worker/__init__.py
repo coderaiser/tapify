@@ -140,6 +140,7 @@ def _draw(receiver, stopped, *, format_name, stream, is_stop) -> int | None:
     while True:
         if is_stop and is_stop():
             stopped.set()
+        harness.tick()
         if not receiver.poll(_POLL_SECONDS):
             continue
         try:
