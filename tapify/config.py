@@ -22,6 +22,10 @@ def _flag(name: str, *, default: bool) -> bool:
     return default if value is None else value != '0'
 
 
+def is_set(name: str) -> bool:
+    return bool(os.environ.get(name))
+
+
 def timeout() -> int:
     """Return the timeout of a test case in milliseconds."""
     return _int('TAPIFY_TIMEOUT', DEFAULT_TIMEOUT_MS)

@@ -107,7 +107,8 @@ def _run(args) -> int:
     run = worker.run_with_worker if args.worker else worker.run_without_worker
     try:
         with stop_on_interrupt() as is_stop:
-            return run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
+            code = run(supertape.get_tests(), format_name=args.format, is_stop=is_stop)
+            return code if code != exit_codes.OK else _end()
     except KeyboardInterrupt:
         if sys.stderr.isatty():
             sys.stderr.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
@@ -115,6 +116,12 @@ def _run(args) -> int:
     except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())
         return exit_codes.UNHANDLED
+
+
+def _end() -> int:
+    """Run the hooks of the end. Return the first code that is not OK."""
+    codes = [hook() for hook in supertape.get_when_tests_ends()]
+    return next((code for code in codes if code), exit_codes.OK)
 
 
 def _import_file(path: Path):

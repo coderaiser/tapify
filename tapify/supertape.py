@@ -33,10 +33,12 @@ def _default_options() -> Options:
 class SupertapeState:
     tests: list[TestCase] = field(default_factory=list)
     options: Options = field(default_factory=_default_options)
+    when_tests_ends: dict[str, Callable[[], int | None]] = field(default_factory=dict)
 
     def reset(self) -> None:
-        """Clear the test cases and the options of this state only."""
+        """Clear the test cases, the hooks and the options of this state only."""
         self.tests.clear()
+        self.when_tests_ends.clear()
         self.options = _default_options()
 
 
@@ -58,6 +60,27 @@ def get_tests(*, state: SupertapeState = _default_state) -> list[TestCase]:
 def reset(*, state: SupertapeState = _default_state) -> None:
     """Clear the test cases and the options of one state. Spec files use it between runs."""
     state.reset()
+
+
+def call_when_tests_ends(
+    name: str,
+    fn: Callable[[], int | None],
+    *,
+    is_set: Callable[[str], bool] = config.is_set,
+    state: SupertapeState = _default_state,
+) -> None:
+    """Call 'fn' after the run, when the environment variable 'name' is set."""
+    if is_set(name):
+        state.when_tests_ends[name] = fn
+
+
+def get_when_tests_ends(
+    *, state: SupertapeState = _default_state
+) -> list[Callable[[], int | None]]:
+    """Return no hook for a partial run: a skip or an only hides tests."""
+    if any(test_case.skip or test_case.only for test_case in state.tests):
+        return []
+    return list(state.when_tests_ends.values())
 
 
 TestFunction = TypeVar('TestFunction', bound=Callable[..., object])

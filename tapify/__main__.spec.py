@@ -521,3 +521,42 @@ def _(t):
     expected = (exit_codes.WAS_STOP, False, False)
     t.deep_equal(result, expected)
     t.end()
+
+
+def _run_hook(*, ok, code, env=None, args=()) -> int:
+    name = _write_spec(
+        'from tapify import call_when_tests_ends, test\n'
+        f'call_when_tests_ends("HOOK", lambda: {code})\n'
+        f'@test("scope: hook")\ndef _(t): t.ok({ok}); t.end()\n'
+    )
+    result = _run([name, '-f', 'tap', *args], env={'HOOK': '1'} if env is None else env)
+    _cleanup(name)
+    return result
+
+
+@test('cli: call_when_tests_ends: its code is the exit code')
+def _(t):
+    result = _run_hook(ok=True, code=3)
+    t.equal(result, 3)
+    t.end()
+
+
+@test('cli: call_when_tests_ends: no code exits OK')
+def _(t):
+    result = _run_hook(ok=True, code=None, args=['--no-worker'])
+    t.equal(result, 0)
+    t.end()
+
+
+@test('cli: call_when_tests_ends: failed tests keep FAIL')
+def _(t):
+    result = _run_hook(ok=False, code=3)
+    t.equal(result, 1)
+    t.end()
+
+
+@test('cli: call_when_tests_ends: an error of the hook exits UNHANDLED')
+def _(t):
+    result = _run_hook(ok=True, code='1 / 0')
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()

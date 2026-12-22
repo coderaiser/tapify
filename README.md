@@ -72,6 +72,16 @@ Each hook receives one event from `tapify.formatter.event`. A hook returns
 the text to write, or `None`. Register the module in the `tapify.formatter`
 entry-point group.
 
+## call_when_tests_ends
+
+```py
+from tapify import call_when_tests_ends
+
+call_when_tests_ends('CHECK_COVERAGE', check_coverage)
+```
+
+When the environment variable `CHECK_COVERAGE` is set, `tapify` calls `check_coverage` after the tests. A code that is not `0` or `None` becomes the exit code. `tapify` does not call it after a failed run, or when a test uses `skip` or `only`. As `callWhenTestsEnds` of [supertape](https://github.com/coderaiser/supertape).
+
 ## Environment variables
 
 | Variable | Default | Controls |

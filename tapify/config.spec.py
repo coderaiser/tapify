@@ -123,3 +123,21 @@ def _(t):
     expected = []
     t.deep_equal(result, expected)
     t.end()
+
+
+@test('config: is_set')
+def _(t):
+    with mock.patch.dict(os.environ, {'HOOK': '1'}):
+        result = config.is_set('HOOK')
+
+    t.ok(result)
+    t.end()
+
+
+@test('config: is_set: empty')
+def _(t):
+    with mock.patch.dict(os.environ, {'HOOK': ''}):
+        result = config.is_set('HOOK')
+
+    t.not_ok(result)
+    t.end()
