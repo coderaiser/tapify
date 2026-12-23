@@ -186,6 +186,46 @@ t.ok(True)
 Finish the test. It is not an assertion. Calling it twice, or running an
 assertion after it, fails the test.
 
+### Stubs
+
+`stub()` is a mock function, as in
+[supertape](https://github.com/coderaiser/supertape). `test.stub` is the same
+function.
+
+```py
+from tapify import stub, test
+
+
+@test('load: reads the file once')
+def _(t):
+    read = stub().returns('text')
+    load(read)
+
+    t.called_with(read, ['config.toml'])
+    t.end()
+```
+
+| Stub | Meaning |
+|---|---|
+| `stub(impl)` | call `impl`, record the call |
+| `.called_with(*args, **kwargs)` | `True` when the last call matches, else print a diff |
+| `.returns(value)` | return `value` |
+| `.throws(error)` | raise `error` |
+| `.resolves(value)`, `.rejects(error)` | the same for `await` |
+| `.with_name(name)` | set the name, the order operators need it |
+| `.args`, `.kwargs` | one item for each call |
+| `.called`, `.call_count` | was it called, how many times |
+
+| Operator | Passes when |
+|---|---|
+| `t.called_with(fn, args, kwargs={})` | the last call had these arguments |
+| `t.called_with_no_args(fn)` | the last call had no arguments |
+| `t.not_called(fn)` | there was no call |
+| `t.called_once(fn)`, `t.called_twice(fn)` | there were one or two calls |
+| `t.called_count(fn, count)` | there were `count` calls |
+| `t.called_before(fn1, fn2)`, `t.called_after(fn1, fn2)` | the order is right |
+| `t.called_in_order([fn1, fn2])` | the order is right for the list |
+
 ### Custom operators
 
 `test.extend` returns a new `test` function with extra operators. Each

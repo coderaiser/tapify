@@ -7,12 +7,8 @@ import pathlib
 import re
 import sys
 import tempfile
-from typing import TYPE_CHECKING, cast
 
 from tapify import supertape, test
-
-if TYPE_CHECKING:
-    from tapify import Tap
 from tapify.formatter.event import EndEvent, FailEvent, StartEvent, TestEvent
 from tapify.formatter.harness import Harness
 from tapify.operators import _OPERATORS, deep_equal, init_operators, not_deep_equal
@@ -249,27 +245,6 @@ def _(t):
     supertape.reset()
     expected = (True, True, True)
     t.deep_equal(result, expected)
-    t.end()
-
-
-@test('extras: stub proxy passes through non-overridden attrs')
-def _(t):
-    from tapify import stub
-
-    seen = []
-
-    @stub({'ok': lambda ok, v: seen.append(v)})
-    def fn(t):
-        t.ok('x')
-        t.mystery()
-        return 'done'
-
-    fake_t = type(
-        'T', (), {'ok': staticmethod(lambda v: None), 'mystery': lambda self: seen.append('myst')}
-    )()
-    result = fn(cast('Tap', fake_t))
-    expected = (['x', 'myst'], 'done')
-    t.deep_equal((seen, result), expected)
     t.end()
 
 

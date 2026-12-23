@@ -3,13 +3,14 @@ import io
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import partial, wraps
-from typing import TextIO, TypedDict, TypeVar, cast, overload
+from functools import partial
+from typing import TextIO, TypedDict, TypeVar, overload
 
 from tapify import config
 from tapify.formatter import create_formatter
 from tapify.run_tests import run_tests
 from tapify.stack import get_at
+from tapify.stub import stub
 from tapify.test_case import TestCase, Validations
 
 
@@ -97,6 +98,8 @@ class TestFn:
     or omit it and use the return value as a decorator. Both forms keep the test
     function's own signature in the result.
     """
+
+    stub = staticmethod(stub)
 
     def __init__(self, register: Callable[..., object], extensions: dict | None = None):
         self._register = register
@@ -189,49 +192,6 @@ def _register(message: str, fn=None, *, state: SupertapeState = _default_state, 
 
 
 test = TestFn(_register)
-
-
-class _StubProxy:
-    """Callable returned by `stub()`'s decorator. Carries `__tapify_stub__`."""
-
-    def __init__(self, fn, overrides: dict):
-        self._fn = fn
-        self.__tapify_stub__ = overrides
-        wraps(fn)(self)
-
-    def __call__(self, t, *args, **kwargs):
-        overrides = self.__tapify_stub__
-        fn = self._fn
-
-        class _Stub:
-            def __getattr__(self, name):
-                if name in overrides:
-                    base = getattr(t, name)
-                    return lambda *a, **kw: overrides[name](base, *a, **kw)
-                return getattr(t, name)
-
-        return fn(_Stub(), *args, **kwargs)
-
-
-def stub(overrides: dict) -> Callable[[TestFunction], TestFunction]:
-    """Return a decorator. The decorated function receives a proxy of `t`.
-
-    The proxy replaces each operator that `overrides` names.
-    Each override receives the original operator as its first argument.
-    The proxy accepts the same arguments as the decorated function and keeps its signature.
-
-    Example:
-
-        @test.stub({'ok': lambda ok: ok(True)})
-        def _(t):
-            t.ok('ignored')
-            t.end()
-    """
-
-    def decorator(fn: TestFunction) -> TestFunction:
-        return cast('TestFunction', _StubProxy(fn, overrides))
-
-    return decorator
 
 
 def _create_local_test(tests: list) -> TestFn:

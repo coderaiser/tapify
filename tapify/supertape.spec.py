@@ -9,7 +9,6 @@ from tapify.supertape import (
     create_stream,
     create_test,
     init,
-    stub,
 )
 
 if TYPE_CHECKING:
@@ -102,37 +101,6 @@ def _(t):
 
     run()
     t.match(buf.getvalue(), r'ok 1')
-    t.end()
-
-
-@test('supertape: stub proxies operators')
-def _(t):
-    calls = []
-
-    @stub({'ok': lambda ok, value: calls.append(value)})
-    def fn(t):
-        t.ok('x')
-        return t
-
-    fake_t = type('T', (), {'ok': staticmethod(lambda v: None)})()
-    result = fn(fake_t)
-    stub_overrides = getattr(fn, '__tapify_stub__')  # noqa: B009 - fn is typed as the wrapped fn.
-    expected = (['x'], True, '<lambda>')
-    t.deep_equal((calls, result is not None, stub_overrides['ok'].__name__), expected)
-    t.end()
-
-
-@test('supertape: stub returns wrapped function result')
-def _(t):
-    @stub({'ok': lambda ok, value: None})
-    def fn(t):
-        t.ok('x')
-        return 'done'
-
-    fake_t = type('T', (), {'ok': staticmethod(lambda v: None)})()
-    result = fn(fake_t)
-    expected = 'done'
-    t.equal(result, expected)
     t.end()
 
 

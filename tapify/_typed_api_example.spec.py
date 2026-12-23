@@ -86,23 +86,9 @@ def _(t):
     t.end()
 
 
-_stub_calls: list[object] = []
-
-
-def _record_and_run(ok, value):
-    _stub_calls.append(value)
-    ok(value)
-
-
-@test('typed api: stub wraps a test function and proxies its operators')
-@stub({'ok': _record_and_run})
+@test('typed api: stub records the calls')
 def _(t):
-    t.ok('x')
-    t.end()
-
-
-@test('typed api: stub proxy ran against the real t')
-def _(t):
-    expected = ['x']
-    t.deep_equal(_stub_calls, expected)
+    fn = stub().returns(1)
+    fn('a')
+    t.called_with(fn, ['a'])
     t.end()

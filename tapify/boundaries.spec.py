@@ -9,7 +9,7 @@ _ROOT = Path(__file__).parent
 _TIMEOUT_MS = 10_000
 
 _ALLOWED: dict[str, set[str]] = {
-    '': {'_version', 'supertape'},
+    '': {'_version', 'stub', 'supertape'},
     '__main__': {'', 'cli', 'errors', 'exit_codes', 'stop', 'supertape', 'validator', 'worker'},
     'cli': {'config', 'exit_codes'},
     'config': set(),
@@ -20,12 +20,14 @@ _ALLOWED: dict[str, set[str]] = {
     'formatter': {'errors'},
     'formatters': {'config', 'formatter'},
     'is_debug': set(),
-    'operators': {'diff', 'format', 'runner_state', 'stack'},
+    'operator_stub': {'operators', 'stub'},
+    'operators': {'diff', 'format', 'operator_stub', 'runner_state', 'stack'},
     'run_tests': {'config', 'formatter', 'is_debug', 'operators', 'runner_state', 'validator'},
     'runner_state': {'formatter'},
     'stack': set(),
     'stop': set(),
-    'supertape': {'config', 'formatter', 'run_tests', 'stack', 'test_case'},
+    'stub': {'operators'},
+    'supertape': {'config', 'formatter', 'run_tests', 'stack', 'stub', 'test_case'},
     'test_case': set(),
     'validator': {'errors', 'test_case'},
     '_version': set(),

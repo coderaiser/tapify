@@ -11,6 +11,7 @@ from deepdiff.operator import BaseOperator
 
 from tapify.diff import diff as _diff
 from tapify.format import format_output
+from tapify.operator_stub import OPERATORS as _STUB_OPERATORS
 from tapify.stack import filter_frames, get_at, get_stack, is_internal
 lazy from tapify.runner_state import RunnerState
 
@@ -188,6 +189,7 @@ _OPERATORS: dict[str, Callable[..., OperatorResult | None]] = {
     'match': match,
     'not_match': not_match,
     'end': end,
+    **_STUB_OPERATORS,
 }
 
 
