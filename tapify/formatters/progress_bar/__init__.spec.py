@@ -18,6 +18,8 @@ from tapify.formatter.event import (
 from tapify.formatters import progress_bar as fpb
 from tapify.supertape import create_test
 
+ANSI_PATTERN = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+
 
 def _with_env[Result](env: dict[str, str | None], fn: Callable[[], Result]) -> Result:
     saved = {k: os.environ.get(k) for k in env}
@@ -797,7 +799,7 @@ def _(t):
 
     with mock.patch('os.get_terminal_size', real_size):
         out = _with_env({'COLUMNS': '200'}, lambda: _on_tty(run))
-    line = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', out.split('\r')[-1])
+    line = ANSI_PATTERN.sub('', out.split('\r')[-1])
     t.ok(fpb._visible_len(line) < 50)
     t.end()
 

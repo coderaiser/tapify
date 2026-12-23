@@ -6,6 +6,9 @@ from tapify.formatter.event import CommentEvent, FailEvent, TestEndEvent
 from tapify.formatters import tap as formatter_tap
 from tapify.supertape import create_test
 
+SKIP_PATTERN = re.compile(r'# skip 1')
+FAIL_PATTERN = re.compile(r'# fail')
+
 
 def _run(fn_map) -> str:
     """fn_map: {message: fn}. Returns full formatter output."""
@@ -73,7 +76,7 @@ def _(t):
 
     run()
     out = buf.getvalue()
-    t.ok(bool(re.search(r'# skip 1', out)) and not re.search(r'# fail', out))
+    t.ok(bool(SKIP_PATTERN.search(out)) and not FAIL_PATTERN.search(out))
     t.end()
 
 

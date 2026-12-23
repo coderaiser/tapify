@@ -6,6 +6,9 @@ from tapify.formatter.event import FailEvent
 from tapify.formatters import short as formatter_short
 from tapify.supertape import create_test
 
+NOT_OK_PATTERN = re.compile(r'not ok 1 should be truthy')
+STACK_PATTERN = re.compile(r'stack: \|-')
+
 
 def _run(fn_map) -> str:
     buf = io.StringIO()
@@ -23,7 +26,7 @@ def _(t):
         t2.end()
 
     out = _run({'scope: bad': bad})
-    t.ok(bool(re.search(r'not ok 1 should be truthy', out)) and not re.search(r'stack: \|-', out))
+    t.ok(bool(NOT_OK_PATTERN.search(out)) and not STACK_PATTERN.search(out))
     t.end()
 
 
