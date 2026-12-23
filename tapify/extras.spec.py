@@ -459,7 +459,7 @@ def _(t):
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-        t.ok('# ✅ ok' in out and '# fail' not in out)
+        t.ok(re.search('# ✅ +ok', out) and '# fail' not in out)
     finally:
         if saved is not None:
             os.environ['CI'] = saved
@@ -514,7 +514,7 @@ def _(t):
         fmt = fpb.create_formatter()
         fmt.start(StartEvent(total=1))
         out = fmt.end(EndEvent(count=1, passed=1, failed=0, skipped=0))
-        t.ok('# ✅ ok' in out)
+        t.match(out, r'# ✅ +ok')
     finally:
         if saved is None:
             os.environ.pop('CI', None)
