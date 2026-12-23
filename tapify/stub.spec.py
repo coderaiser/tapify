@@ -22,7 +22,8 @@ def _(t):
 @test('stub: returns')
 def _(t):
     result = stub().returns('hello')()
-    t.equal(result, 'hello')
+    expected = 'hello'
+    t.equal(result, expected)
     t.end()
 
 
@@ -42,14 +43,16 @@ def _(t):
         fn()
     except ValueError as error:
         result = str(error)
-        t.equal(result, 'hello')
+        expected = 'hello'
+        t.equal(result, expected)
     t.end()
 
 
 @test('stub: resolves')
 def _(t):
     result = asyncio.run(stub().resolves('hello')())
-    t.equal(result, 'hello')
+    expected = 'hello'
+    t.equal(result, expected)
     t.end()
 
 
@@ -62,8 +65,9 @@ def _(t):
             return str(error)
 
     result = asyncio.run(run())
+    expected = 'hello'
 
-    t.equal(result, 'hello')
+    t.equal(result, expected)
     t.end()
 
 
@@ -142,7 +146,9 @@ def _(t):
 
 @test('stub: with_name')
 def _(t):
-    t.equal(stub().with_name('load').__name__, 'load')
+    result = stub().with_name('load').__name__
+    expected = 'load'
+    t.equal(result, expected)
     t.end()
 
 
