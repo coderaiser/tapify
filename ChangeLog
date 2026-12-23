@@ -1,3 +1,12 @@
+2026.12.23, v0.6.1
+
+fix:
+- a1ced2b progress bar: keep the count of errors after a failed test
+- d0df578 tapify: spec: Ctrl+C on Windows: os.kill terminates the process
+
+feature:
+- 5191c46 tapify: actions: add Lint AI with nezumi
+
 2026.12.23, v0.6.0
 
 feature:
