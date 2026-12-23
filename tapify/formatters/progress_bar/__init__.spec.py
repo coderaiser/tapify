@@ -362,7 +362,7 @@ def _(t):
         fmt.start(StartEvent(total=1))
         fmt.test(TestEvent(test='scope: bad'))
         fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
-        fmt.test_end(TestEndEvent(count=1, total=1))
+        fmt.test_end(TestEndEvent(count=1, total=1, failed=1))
     finally:
         sys.stderr = orig
     rendered = fmt.renders[0]
@@ -384,7 +384,7 @@ def _(t):
         fmt.start(StartEvent(total=1))
         fmt.test(TestEvent(test='scope: bad'))
         fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
-        fmt.test_end(TestEndEvent(count=1, total=1))
+        fmt.test_end(TestEndEvent(count=1, total=1, failed=1))
     finally:
         sys.stderr = orig
     rendered = fmt.renders[0]
@@ -392,31 +392,27 @@ def _(t):
     t.end()
 
 
-@test('formatter_progress_bar: failed count resets on next test')
+@test('formatter_progress_bar: failed count stays after next passing test')
 def _(t):
-    fmt = fpb.create_formatter()
-    fmt.start(StartEvent(total=2))
-    fmt.test(TestEvent(test='a'))
-    fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
-    fmt.test_end(TestEndEvent(count=1, total=2))
-    fmt.test(TestEvent(test='b'))
-    fmt.test_end(TestEndEvent(count=2, total=2))
-    first = fmt.renders[0]
-    t.not_match(first, r'👌')
-    t.end()
+    class _NoTty(io.StringIO):
+        @override
+        def isatty(self):
+            return False
 
-
-@test('formatter_progress_bar: 👌 returns on passing test')
-def _(t):
-    fmt = fpb.create_formatter()
-    fmt.start(StartEvent(total=2))
-    fmt.test(TestEvent(test='a'))
-    fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
-    fmt.test_end(TestEndEvent(count=1, total=2))
-    fmt.test(TestEvent(test='b'))
-    fmt.test_end(TestEndEvent(count=2, total=2))
+    orig = sys.stderr
+    sys.stderr = _NoTty()
+    try:
+        fmt = fpb.create_formatter()
+        fmt.start(StartEvent(total=2))
+        fmt.test(TestEvent(test='a'))
+        fmt.fail(FailEvent(at='', count=1, message='m', operator='ok', result=False, expected=True))
+        fmt.test_end(TestEndEvent(count=1, total=2, failed=1))
+        fmt.test(TestEvent(test='b'))
+        fmt.test_end(TestEndEvent(count=2, total=2, failed=1))
+    finally:
+        sys.stderr = orig
     second = fmt.renders[1]
-    t.match(second, r'\| 👌 \|')
+    t.match(second, r' \| 1 \| 2/2 \| b')
     t.end()
 
 

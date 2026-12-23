@@ -5,7 +5,7 @@ The bar follows the cli-progress library:
 - The bar fills the terminal width minus the width of the text.
 - The bar hides the cursor while it runs (hideCursor: true).
 - The bar clears the line at the end (clearOnComplete: true).
-- The text shows a red count of failed assertions. It shows 👌 when the test case passes.
+- The text shows a red count of failed assertions. It shows 👌 while no assertion failed.
 """
 
 import os
@@ -171,7 +171,6 @@ class ProgressBarFormatter:
         self._lines: list[str] = []
         self._current_test = ''
         self._done = 0
-        self._fails = 0
         self.renders: list[str] = []
         self._pending: tuple[_Stream, str] | None = None
         self._drawn = float('-inf')
@@ -179,7 +178,6 @@ class ProgressBarFormatter:
     def start(self, event: StartEvent, /) -> None:
         self._total = event.total
         self._done = 0
-        self._fails = 0
         self._lines.clear()
         self.renders.clear()
         self._pending = None
@@ -193,14 +191,13 @@ class ProgressBarFormatter:
     def test(self, event: TestEvent, /) -> None:
         self._store = f'# {event.test}'
         self._current_test = event.test
-        self._fails = 0
 
     def test_end(self, event: TestEndEvent, /) -> None:
         self._done += 1
         total = event.total or self._total
         stream = _get_stream(total)
         rendered = _render_bar(
-            total, self._done, self._color, self._current_test, self._fails, width=_columns(stream)
+            total, self._done, self._color, self._current_test, event.failed, width=_columns(stream)
         )
         self.renders.append(rendered)
         if not stream.isatty():
@@ -233,7 +230,6 @@ class ProgressBarFormatter:
             '  ---',
             f'    operator: {event.operator}',
         ]
-        self._fails += 1
         if event.output:
             out.append(event.output)
         else:
