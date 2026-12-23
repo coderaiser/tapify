@@ -22,6 +22,8 @@ from tapify.validator import (
     set_validations,
 )
 
+EXPECTED_PATTERN = re.compile(r'expected: \|-')
+
 
 def _noop(t):
     pass
@@ -323,7 +325,7 @@ def _(t):
     out = formatter_tap.create_formatter().fail(
         FailEvent(count=3, message='m', operator='equal', expected=1, result=2, output='')
     )
-    t.ok(bool(re.search(r'expected: \|-', out)) and '      1' in out)
+    t.ok(bool(EXPECTED_PATTERN.search(out)) and '      1' in out)
     t.end()
 
 

@@ -6,6 +6,8 @@ from tapify.formatter.event import SuccessEvent, TestEndEvent
 from tapify.formatters import fail as formatter_fail
 from tapify.supertape import create_test
 
+PATTERN_MATCHING_PATTERN = re.compile(r'not ok 2 should be truthy')
+
 
 def _run(fn_map) -> str:
     buf = io.StringIO()
@@ -29,7 +31,7 @@ def _(t):
     out = _run({'scope: good': good, 'scope: bad': bad})
     lines = out.splitlines()
     ok = lines[0] == 'TAP version 13' and lines[1] == '# scope: bad'
-    t.ok(ok and bool(re.search(r'not ok 2 should be truthy', out)))
+    t.ok(ok and bool(PATTERN_MATCHING_PATTERN.search(out)))
     t.end()
 
 

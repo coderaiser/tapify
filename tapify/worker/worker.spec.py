@@ -24,6 +24,7 @@ from tapify.worker import (
 )
 
 _SPAWN_MS = 30_000
+OK_PATTERN = re.compile(r'ok 1')
 
 
 def _mk(fn):
@@ -52,7 +53,7 @@ def _named(fn, name):
 def _(t):
     buf = io.StringIO()
     code = run_without_worker([_named(_pass, 'scope: ok')], format_name='tap', stream=buf)
-    t.ok(code == 0 and bool(re.search(r'ok 1', buf.getvalue())))
+    t.ok(code == 0 and bool(OK_PATTERN.search(buf.getvalue())))
     t.end()
 
 
