@@ -473,7 +473,6 @@ def _(t):
 
 
 _INTERRUPT_SPEC = """\
-import os
 import signal
 import time
 
@@ -482,7 +481,7 @@ from tapify import test
 
 @test("scope: first")
 def _(t):
-    os.kill(os.getpid(), signal.SIGINT)
+    signal.raise_signal(signal.SIGINT)
     time.sleep(0.3)
     t.ok(True)
     t.end()
