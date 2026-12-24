@@ -1,3 +1,16 @@
+2026.12.24, v0.7.1
+
+fix:
+- 9fd0aea tapify: cli: absolute glob, exit 3 on load error, quiet on closed pipe
+- 87ced0e tapify: fail on empty or not awaited operator, sys.exit and exception
+
+feature:
+- 3561ca8 tapify: add strip_equal, strip_end_equal operators
+- fab8d07 tapify: add is_only_tests, is_skip_tests, is_fail_tests
+- 212c9ec tapify: use fail format on CI
+- 0498102 tapify: add time format, custom --format, TAPIFY_JSON_LINES_FAIL
+- e66657f tapify: diff: show each item of a container on its own line
+
 2026.12.24, v0.7.0
 
 fix:
