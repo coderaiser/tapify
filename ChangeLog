@@ -1,3 +1,11 @@
+2026.12.24, v0.7.0
+
+fix:
+- 652eee9 progress bar: keep the count of errors after a failed test
+
+feature:
+- 5128a24 tapify: align to supertape
+
 2026.12.23, v0.6.1
 
 fix:
