@@ -76,6 +76,10 @@ Each hook receives one event from `tapify.formatter.event`. A hook returns
 the text to write, or `None`. Register the module in the `tapify.formatter`
 entry-point group and select it with `--format name`.
 
+## Run state
+
+`is_only_tests()`, `is_skip_tests()` and `is_fail_tests()` tell what happened in the last run.
+
 ## call_when_tests_ends
 
 ```py

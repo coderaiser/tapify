@@ -6,7 +6,7 @@ import threading
 from tapify import config
 from tapify.is_debug import is_debug
 from tapify.operators import NOT_AWAITED, fail, init_operators, report_failure
-from tapify.runner_state import Counts, RunnerState
+from tapify.runner_state import Counts, RunnerState, run_state
 from tapify.validator import create_validator
 lazy from tapify.formatter.protocol import EventSink
 
@@ -19,9 +19,13 @@ async def run_tests(tests: list, *, formatter: EventSink, is_stop=None) -> dict:
     only = [t for t in tests if t.only]
     if only:
         skipped = len(tests) - len(only)
+        run_state.only = True
+        run_state.skip = bool(skipped)
         return await _run_list(only, skipped=skipped, formatter=formatter, is_stop=is_stop)
     active = [t for t in tests if not t.skip]
     skipped = len([t for t in tests if t.skip])
+    run_state.only = False
+    run_state.skip = bool(skipped)
     return await _run_list(active, skipped=skipped, formatter=formatter, is_stop=is_stop)
 
 
@@ -53,6 +57,7 @@ async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
         'skipped': skipped,
     }
     formatter.emit('end', result)
+    run_state.fail = bool(counts.failed)
     return result
 
 

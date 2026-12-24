@@ -9,7 +9,7 @@ _ROOT = Path(__file__).parent
 _TIMEOUT_MS = 10_000
 
 _ALLOWED: dict[str, set[str]] = {
-    '': {'_version', 'stub', 'supertape'},
+    '': {'_version', 'runner_state', 'stub', 'supertape'},
     '__main__': {'', 'cli', 'errors', 'exit_codes', 'stop', 'supertape', 'validator', 'worker'},
     'cli': {'config', 'exit_codes', 'formatter'},
     'config': set(),

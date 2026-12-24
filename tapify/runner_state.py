@@ -4,6 +4,28 @@ lazy from tapify.formatter.protocol import EventSink
 
 
 @dataclass(slots=True)
+class RunState:
+    only: bool = False
+    skip: bool = False
+    fail: bool = False
+
+
+run_state = RunState()
+
+
+def is_only_tests() -> bool:
+    return run_state.only
+
+
+def is_skip_tests() -> bool:
+    return run_state.skip
+
+
+def is_fail_tests() -> bool:
+    return run_state.fail
+
+
+@dataclass(slots=True)
 class Counts:
     """Count the test cases of one run."""
 

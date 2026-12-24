@@ -9,7 +9,7 @@ import tempfile
 from unittest import mock
 
 from tapify import __main__ as main_module
-from tapify import exit_codes, supertape, test
+from tapify import exit_codes, is_fail_tests, is_only_tests, is_skip_tests, supertape, test
 from tapify.cli.parse_args import parse_args
 from tapify.formatters.time import TimeFormatter
 
@@ -315,6 +315,31 @@ def _(t):
         out = _run_case(lambda t2: (t2.ok(True), t2.end()), test_format='json-lines')
     result = len(out.splitlines())
     t.equal(result, 1)
+    t.end()
+
+
+def _flags():
+    return is_only_tests(), is_skip_tests(), is_fail_tests()
+
+
+@test('parity: run state: only, skip and fail are reported')
+def _(t):
+    test_fn, _, run = supertape.create_test()
+    test_fn.only('scope: only', lambda t2: (t2.ok(False), t2.end()))
+    test_fn('scope: other', _custom)
+    run()
+    result = _flags()
+    expected = (True, True, True)
+    t.deep_equal(result, expected)
+    t.end()
+
+
+@test('parity: run state: a clean run resets the flags')
+def _(t):
+    _run_case(lambda t2: (t2.ok(True), t2.end()))
+    result = _flags()
+    expected = (False, False, False)
+    t.deep_equal(result, expected)
     t.end()
 
 
