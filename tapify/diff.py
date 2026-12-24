@@ -1,8 +1,8 @@
 import difflib
-import pprint
 import sys
 
 from tapify.format import add_spaces, format_output
+from tapify.pretty import pretty
 
 EXPECTED = '-'
 RESULT = '+'
@@ -17,8 +17,8 @@ RESET = '\x1b[39m'
 
 def diff(expected, result) -> str:
     """diff(expected, result) — argument order matches supertape."""
-    expected_lines = pprint.pformat(expected).splitlines()
-    result_lines = pprint.pformat(result).splitlines()
+    expected_lines = pretty(expected).splitlines()
+    result_lines = pretty(result).splitlines()
     lines = list(difflib.unified_diff(expected_lines, result_lines, lineterm=''))
 
     if not lines:

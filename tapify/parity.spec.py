@@ -217,6 +217,16 @@ def _(t):
     t.end()
 
 
+@test('parity: diff: only the changed item has a marker')
+def _(t):
+    with mock.patch('sys.stdout', io.StringIO()):
+        out = _run_case(lambda t2: (t2.deep_equal({'a': [1, 2]}, {'a': [1, 3]}), t2.end()))
+    marked = [line.strip() for line in out.splitlines() if line.strip()[:2] in ('- ', '+ ')]
+    expected = ['-     3,', '+     2,']
+    t.deep_equal(marked, expected)
+    t.end()
+
+
 class _Ready:
     def __await__(self):
         yield
