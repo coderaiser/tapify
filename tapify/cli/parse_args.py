@@ -2,8 +2,9 @@ import argparse
 import sys
 
 from tapify import config, exit_codes
+from tapify.formatter import find_entry_points
 
-VALID_FORMATS = ('tap', 'fail', 'short', 'progress-bar', 'json-lines', 'json-lines-fail')
+VALID_FORMATS = ('tap', 'fail', 'short', 'progress-bar', 'time', 'json-lines', 'json-lines-fail')
 
 
 class _Parser(argparse.ArgumentParser):
@@ -40,7 +41,7 @@ def parse_args(argv=None):
     p.add_argument('patterns', nargs='*')
     args = p.parse_args(argv if argv is not None else sys.argv[1:])
 
-    if args.format not in VALID_FORMATS:
+    if args.format not in VALID_FORMATS and not find_entry_points(args.format):
         sys.stderr.write(f'tapify: unknown format {args.format!r}\n')
         sys.exit(exit_codes.INVALID_OPTION)
 

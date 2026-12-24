@@ -11,7 +11,7 @@ _TIMEOUT_MS = 10_000
 _ALLOWED: dict[str, set[str]] = {
     '': {'_version', 'stub', 'supertape'},
     '__main__': {'', 'cli', 'errors', 'exit_codes', 'stop', 'supertape', 'validator', 'worker'},
-    'cli': {'config', 'exit_codes'},
+    'cli': {'config', 'exit_codes', 'formatter'},
     'config': set(),
     'diff': {'format', 'pretty'},
     'errors': set(),

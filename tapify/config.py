@@ -9,6 +9,9 @@ import os
 DEFAULT_TIMEOUT_MS = 3000
 DEFAULT_PROGRESS_BAR_MIN = 100
 DEFAULT_PROGRESS_BAR_COLOR = '#f9d472'
+DEFAULT_TIME_MIN = 100
+DEFAULT_TIME_COLOR = '#218bff'
+DEFAULT_TIME_CLOCK = '⏳'
 
 
 def _int(name: str, default: int) -> int:
@@ -70,3 +73,27 @@ def progress_bar_color() -> str:
 
 def progress_bar_stack() -> bool:
     return _flag('TAPIFY_PROGRESS_BAR_STACK', default=True)
+
+
+def time_min() -> int:
+    return _int('TAPIFY_TIME_MIN', DEFAULT_TIME_MIN)
+
+
+def time_force() -> str | None:
+    return os.environ.get('TAPIFY_TIME')
+
+
+def time_color() -> str:
+    return os.environ.get('TAPIFY_TIME_COLOR', DEFAULT_TIME_COLOR)
+
+
+def time_stack() -> bool:
+    return _flag('TAPIFY_TIME_STACK', default=True)
+
+
+def time_clock() -> str:
+    return os.environ.get('TAPIFY_TIME_CLOCK', DEFAULT_TIME_CLOCK)
+
+
+def json_lines_fail() -> bool:
+    return _flag('TAPIFY_JSON_LINES_FAIL', default=False)

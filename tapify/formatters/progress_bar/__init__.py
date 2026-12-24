@@ -65,8 +65,13 @@ def _devnull() -> _Stream:
 
 
 def _get_stream(total=None) -> _Stream:
-    is_enough = (total or 0) >= config.progress_bar_min()
-    force = config.progress_bar_force()
+    return select_stream(
+        total, minimum=config.progress_bar_min(), force=config.progress_bar_force()
+    )
+
+
+def select_stream(total, *, minimum: int, force: str | None) -> _Stream:
+    is_enough = (total or 0) >= minimum
     is_ci = config.is_ci()
     stderr: _Stream = sys.stderr
 
@@ -139,7 +144,7 @@ def _columns(stream: Any) -> int:
 
 
 def _render_bar(  # noqa: PLR0913 - Each argument is one part of the line.
-    count, done, color, test='', failed=0, *, width=None
+    count, done, color, test='', failed=0, *, width=None, clock=''
 ) -> str:
     width = width or shutil.get_terminal_size().columns
     bar_color = _color_fn(color)
@@ -147,8 +152,9 @@ def _render_bar(  # noqa: PLR0913 - Each argument is one part of the line.
     done = min(max(int(done or 0), 0), count)
     percent = int(done * 100 / count)
     failed_part = bar_color_red(failed) if failed else OK
-    prefix = f'{percent}% | {failed_part} | {done}/{count} | '
-    widest = f'100% | {OK} | {count}/{count} | '
+    time_part = f'{clock} | ' if clock else ''
+    prefix = f'{percent}% | {failed_part} | {done}/{count} | {time_part}'
+    widest = f'100% | {OK} | {count}/{count} | {time_part}'
     bar_width = min(_BAR_SIZE, max(width - _visible_len(widest) - _MIN_NAME - 2, _MIN_BAR))
     room = width - bar_width - _visible_len(prefix) - 2
     if _visible_len(test) > room:
@@ -174,6 +180,23 @@ class ProgressBarFormatter:
         self.renders: list[str] = []
         self._pending: tuple[_Stream, str] | None = None
         self._drawn = float('-inf')
+        self._select_stream = None
+        self._with_stack = config.progress_bar_stack
+
+    def _get_stream(self, total) -> _Stream:
+        select = self._select_stream or _get_stream
+        return select(total)
+
+    def _render(self, total: int, failed: int, stream: _Stream, clock: str = '') -> str:
+        return _render_bar(
+            total,
+            self._done,
+            self._color,
+            self._current_test,
+            failed,
+            width=_columns(stream),
+            clock=clock,
+        )
 
     def start(self, event: StartEvent, /) -> None:
         self._total = event.total
@@ -183,7 +206,7 @@ class ProgressBarFormatter:
         self._pending = None
         self._drawn = float('-inf')
         self._lines.append('TAP version 13')
-        stream = _get_stream(event.total)
+        stream = self._get_stream(event.total)
         if stream.isatty():
             stream.write('\x1b[?25l\x1b[?7l')
             stream.flush()
@@ -195,10 +218,8 @@ class ProgressBarFormatter:
     def test_end(self, event: TestEndEvent, /) -> None:
         self._done += 1
         total = event.total or self._total
-        stream = _get_stream(total)
-        rendered = _render_bar(
-            total, self._done, self._color, self._current_test, event.failed, width=_columns(stream)
-        )
+        stream = self._get_stream(total)
+        rendered = self._render(total, event.failed, stream)
         self.renders.append(rendered)
         if not stream.isatty():
             stream.write('\r' + rendered)
@@ -235,7 +256,7 @@ class ProgressBarFormatter:
         else:
             out += fail_details(event)
         out.append(f'    {event.at}')
-        if config.progress_bar_stack():
+        if self._with_stack():
             out += ['    stack: |-', event.error_stack]
         out += ['  ...', '']
         self._lines.append('\n'.join(out))
@@ -243,7 +264,7 @@ class ProgressBarFormatter:
     def end(self, event: EndEvent, /) -> str:
         self._drawn = float('-inf')
         self.tick()
-        stream = _get_stream(self._total)
+        stream = self._get_stream(self._total)
         if stream.isatty():
             stream.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
             stream.flush()

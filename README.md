@@ -60,18 +60,21 @@ prints the summary and exits with `2`. A second `Ctrl+C` changes nothing.
 
 ## Formatters
 
-`tap`, `fail`, `short`, `progress-bar` (default), `json-lines`, `json-lines-fail`.
-Select with `-f/--format`. On CI the default is `tap`.
+`tap`, `fail`, `short`, `progress-bar` (default), `time`, `json-lines`,
+`json-lines-fail`. Select with `-f/--format`. On CI the default is `tap`.
+
+`time` is the progress bar with a clock `⏳ mm:ss`.
 
 `json-lines` writes one JSON object when each test case ends, the failed assertions and the
 summary come at the end of the run. Like `supertape --format json-lines`.
-`json-lines-fail` writes only the failed test cases and the summary.
+`json-lines-fail`, or `TAPIFY_JSON_LINES_FAIL=1` with `json-lines`, writes only the failed test cases
+and the summary.
 
 A custom formatter is a module with a `create_formatter()` function. The
 function returns an object that implements `tapify.formatter.protocol.Formatter`.
 Each hook receives one event from `tapify.formatter.event`. A hook returns
 the text to write, or `None`. Register the module in the `tapify.formatter`
-entry-point group.
+entry-point group and select it with `--format name`.
 
 ## call_when_tests_ends
 
@@ -96,6 +99,12 @@ When the environment variable `CHECK_COVERAGE` is set, `tapify` calls `check_cov
 | `TAPIFY_PROGRESS_BAR_MIN` | `100` | minimum test count that shows the bar |
 | `TAPIFY_PROGRESS_BAR_COLOR` | `#f9d472` | color of the bar |
 | `TAPIFY_PROGRESS_BAR_STACK` | `1` | show the stack of a failure in the bar output |
+| `TAPIFY_TIME` | unset | force the `time` bar on (`1`) / off (`0`) |
+| `TAPIFY_TIME_MIN` | `100` | minimum test count that shows the `time` bar |
+| `TAPIFY_TIME_COLOR` | `#218bff` | color of the `time` bar |
+| `TAPIFY_TIME_STACK` | `1` | show the stack of a failure in the `time` output |
+| `TAPIFY_TIME_CLOCK` | `⏳` | clock sign of the `time` bar |
+| `TAPIFY_JSON_LINES_FAIL` | `0` | `json-lines` writes only failures and the summary |
 | `CI` | unset | truthy → tap format, bar disabled |
 
 A sync test that runs past its timeout keeps its thread alive until the

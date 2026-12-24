@@ -6,6 +6,7 @@ are written at the end of the run, like in supertape.
 
 import json
 
+from tapify import config
 lazy from tapify.formatter.event import (
     CommentEvent,
     EndEvent,
@@ -40,7 +41,9 @@ class JsonLinesFormatter:
     def test(self, event: TestEvent, /) -> None:
         self._current = event.test
 
-    def test_end(self, event: TestEndEvent, /) -> str:
+    def test_end(self, event: TestEndEvent, /) -> str | None:
+        if config.json_lines_fail():
+            return None
         return _j(
             {
                 'count': event.count,

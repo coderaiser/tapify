@@ -11,6 +11,7 @@ from unittest import mock
 from tapify import __main__ as main_module
 from tapify import exit_codes, supertape, test
 from tapify.cli.parse_args import parse_args
+from tapify.formatters.time import TimeFormatter
 
 _SPAWN_MS = 20_000
 _HEAD = 'import asyncio, sys\nfrom tapify import test\n'
@@ -224,6 +225,96 @@ def _(t):
     marked = [line.strip() for line in out.splitlines() if line.strip()[:2] in ('- ', '+ ')]
     expected = ['-     3,', '+     2,']
     t.deep_equal(marked, expected)
+    t.end()
+
+
+@test('parity: cli: a format of an entry point is accepted')
+def _(t):
+    with mock.patch('importlib.metadata.entry_points') as entry_points:
+        entry_points.return_value = [mock.Mock()]
+        entry_points.return_value[0].name = 'mine'
+        result = parse_args(['-f', 'mine']).format
+    expected = 'mine'
+    t.equal(result, expected)
+    t.end()
+
+
+@test('parity: cli: an unknown format exits INVALID_OPTION')
+def _(t):
+    with contextlib.redirect_stderr(io.StringIO()), mock.patch('sys.exit') as leave:
+        parse_args(['-f', 'nope'])
+    result = leave.call_args.args[0]
+    t.equal(result, exit_codes.INVALID_OPTION)
+    t.end()
+
+
+class _Tty(io.StringIO):
+    def isatty(self):
+        return True
+
+
+def _time_run(env, *, stream=None) -> tuple[str, str]:
+    bar = stream or _Tty()
+    with mock.patch.dict(os.environ, env), mock.patch('sys.stderr', bar):
+        out = _run_case(lambda t2: (t2.ok(False), t2.end()), test_format='time')
+    return out, bar.getvalue()
+
+
+@test('parity: time: the bar has a clock')
+def _(t):
+    _, bar = _time_run({'TAPIFY_TIME': '1', 'TAPIFY_TIME_CLOCK': 'C'})
+    t.match(bar, r'1/1 \| C 00:00 \| ')
+    t.end()
+
+
+@test('parity: time: TAPIFY_TIME_STACK=0 omits the stack')
+def _(t):
+    out, _ = _time_run({'TAPIFY_TIME': '0', 'TAPIFY_TIME_STACK': '0'})
+    t.not_match(out, 'stack:')
+    t.end()
+
+
+@test('parity: time: no bar below TAPIFY_TIME_MIN')
+def _(t):
+    with mock.patch.dict(os.environ, {'TAPIFY_TIME_MIN': '5'}):
+        os.environ.pop('TAPIFY_TIME', None)
+        _, bar = _time_run({})
+    t.not_ok(bar)
+    t.end()
+
+
+@test('parity: time: TAPIFY_TIME_COLOR colors the bar')
+def _(t):
+    _, bar = _time_run({'TAPIFY_TIME': '1', 'TAPIFY_TIME_COLOR': 'red'})
+    t.match(bar, '\x1b\\[31m')
+    t.end()
+
+
+@test('parity: time: tick draws again when the clock changes')
+def _(t):
+    bar = _Tty()
+    with (
+        mock.patch.dict(os.environ, {'TAPIFY_TIME': '1'}),
+        mock.patch('sys.stderr', bar),
+        mock.patch('time.monotonic', side_effect=iter(range(0, 1000, 7)).__next__),
+    ):
+        formatter = TimeFormatter()
+        formatter.start(mock.Mock(total=2))
+        formatter.test(mock.Mock(test='scope: case'))
+        formatter.test_end(mock.Mock(total=2, failed=0))
+        before = bar.getvalue()
+        formatter.tick()
+    result = bar.getvalue()
+    t.not_equal(result, before)
+    t.end()
+
+
+@test('parity: json-lines: TAPIFY_JSON_LINES_FAIL omits the test case lines')
+def _(t):
+    with mock.patch.dict(os.environ, {'TAPIFY_JSON_LINES_FAIL': '1'}):
+        out = _run_case(lambda t2: (t2.ok(True), t2.end()), test_format='json-lines')
+    result = len(out.splitlines())
+    t.equal(result, 1)
     t.end()
 
 
