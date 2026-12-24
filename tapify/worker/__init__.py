@@ -63,7 +63,7 @@ def is_traced() -> bool:
 def serve(connection, stopped, load):
     channel = _Channel(connection)
     restore = override_stdout(channel)
-    code = failure = exit_codes.FAIL
+    code = exit_codes.UNHANDLED
     try:
         with stop_on_interrupt() as is_interrupted:
 
@@ -71,7 +71,6 @@ def serve(connection, stopped, load):
                 return is_interrupted() or stopped.is_set()
 
             tests, end = load()
-            failure = exit_codes.UNHANDLED
             formatter = _QueueFormatter(channel)
             result = asyncio.run(run_tests(tests, formatter=formatter, is_stop=is_stop))
             code = _exit_code(result, is_stop)
@@ -82,7 +81,7 @@ def serve(connection, stopped, load):
     except KeyboardInterrupt:
         code = exit_codes.WAS_STOP
     except BaseException:  # noqa: BLE001 - Pass every error of the worker to the caller.
-        code = failure
+        code = exit_codes.UNHANDLED
         channel.put((_ERROR, {'message': traceback.format_exc()}))
     finally:
         restore()

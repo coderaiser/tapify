@@ -1,12 +1,16 @@
 import asyncio
+import contextlib
 import io
 import os
 import pathlib
 import subprocess
 import sys
 import tempfile
+from unittest import mock
 
-from tapify import supertape, test
+from tapify import __main__ as main_module
+from tapify import exit_codes, supertape, test
+from tapify.cli.parse_args import parse_args
 
 _SPAWN_MS = 20_000
 _HEAD = 'import asyncio, sys\nfrom tapify import test\n'
@@ -35,6 +39,9 @@ def _cli(body, *args, target=None, env=None, name='a.spec.py'):
             text=True,
             encoding='utf-8',
         )
+
+
+_PASSING = '@test("scope: pass")\ndef _(t): t.ok(True); t.end()\n'
 
 
 def _returns(value):
@@ -147,12 +154,66 @@ def _(t):
     t.end()
 
 
+@test('parity: glob: an absolute pattern runs files', timeout=_SPAWN_MS)
+def _(t):
+    done = _cli(_PASSING, target='{root}/*.spec.py')
+    t.match(done.stdout, '# pass 1')
+    t.end()
+
+
 @test('parity: validation: the stack is only the test case', timeout=_SPAWN_MS)
 def _(t):
     done = _cli('@test("scope: none")\ndef _(t): t.end()\n', '--no-worker')
     stack = done.stdout.split('stack: |-')[1].split('...')[0]
     result = len(stack.strip().splitlines())
     t.equal(result, 1)
+    t.end()
+
+
+@test('parity: load: a syntax error exits UNHANDLED with a worker', timeout=_SPAWN_MS)
+def _(t):
+    done = _cli('def (\n')
+    result = done.returncode
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test('parity: load: a syntax error exits UNHANDLED without a worker', timeout=_SPAWN_MS)
+def _(t):
+    done = _cli('def (\n', '--no-worker')
+    result = done.returncode
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test('parity: load: a directory exits UNHANDLED', timeout=_SPAWN_MS)
+def _(t):
+    done = _cli(_PASSING, target='{root}')
+    result = done.returncode
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test('parity: closed pipe: no traceback', timeout=_SPAWN_MS)
+def _(t):
+    body = 'for i in range(3000):\n    test(f"scope: {i}", lambda t: (t.ok(True), t.end()))\n'
+    results = []
+    for flag in ('--worker', '--no-worker'):
+        with tempfile.TemporaryDirectory() as root:
+            path = pathlib.Path(root) / 'a.spec.py'
+            path.write_text(_HEAD + body, encoding='utf-8')
+            with subprocess.Popen(
+                [sys.executable, '-m', 'tapify', str(path), '-f', 'tap', flag],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            ) as process:
+                reader, errors = process.stdout, process.stderr
+                assert reader and errors
+                reader.readline()
+                reader.close()
+                error = errors.read()
+            results.append((process.returncode, b'Traceback' in error or b'Broken' in error))
+    t.deep_equal(results, [(exit_codes.FAIL, False)] * 2)
     t.end()
 
 
@@ -178,4 +239,50 @@ def _(t):
         _run_case(_interrupt)
     except KeyboardInterrupt:
         t.pass_()
+    t.end()
+
+
+def _main(target, body) -> object:
+    with tempfile.TemporaryDirectory() as root:
+        (pathlib.Path(root) / 'a.spec.py').write_text(body, encoding='utf-8')
+        argv = ['tapify', target.replace('{root}', root), '-f', 'tap', '--no-worker']
+        with (
+            mock.patch('sys.argv', argv),
+            mock.patch('sys.stdout', io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            try:
+                main_module.main()
+            except SystemExit as error:
+                return error.code
+    return None
+
+
+@test('parity: main: a load error exits UNHANDLED')
+def _(t):
+    result = _main('{root}/a.spec.py', 'def (\n')
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test('parity: main: a directory is a load error')
+def _(t):
+    result = _main('{root}', '')
+    t.equal(result, exit_codes.UNHANDLED)
+    t.end()
+
+
+@test('parity: main: a closed pipe exits FAIL and discards stdout')
+def _(t):
+    args = parse_args(['--no-worker'])
+    with (
+        mock.patch('tapify.worker.run_without_worker', side_effect=BrokenPipeError),
+        mock.patch('os.dup2') as dup2,
+        mock.patch('sys.stdout') as stdout,
+    ):
+        stdout.fileno.return_value = 1
+        code = main_module._run(args)
+    result = (code, dup2.call_count)
+    expected = (exit_codes.FAIL, 1)
+    t.deep_equal(result, expected)
     t.end()

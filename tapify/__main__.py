@@ -13,6 +13,8 @@ from tapify.stop import stop_on_interrupt
 from tapify.supertape import init
 from tapify.validator import set_validations
 
+_LOAD_ERRORS = (Exception,)
+
 
 def main():
     _enable_windows_ansi()
@@ -36,7 +38,11 @@ def main():
         sys.exit(exit_codes.OK)
 
     if not args.worker and not args.dry_run:
-        _load_modules(files)
+        try:
+            _load_modules(files)
+        except _LOAD_ERRORS:
+            sys.stderr.write(traceback.format_exc())
+            sys.exit(exit_codes.UNHANDLED)
 
     sys.exit(_run(args, files))
 
@@ -88,15 +94,26 @@ def _collect_files(patterns: list[str]) -> list[Path]:
     """
     files: list[Path] = []
     for pattern in patterns:
-        candidate = Path(pattern)
-        if candidate.is_absolute() or candidate.anchor:
-            if candidate.is_file() and candidate not in files:
-                files.append(candidate)
-            continue
-        for path in sorted(Path().glob(pattern)):
-            if path not in files and 'node_modules' not in path.parts:
+        for path in _expand(pattern):
+            if path not in files:
                 files.append(path)
     return files
+
+
+def _expand(pattern: str) -> list[Path]:
+    candidate = Path(pattern)
+    if candidate.is_file() and (candidate.anchor or 'node_modules' not in candidate.parts):
+        return [candidate]
+    if candidate.is_dir():
+        return [candidate]
+    anchor = candidate.anchor
+    root = Path(anchor)
+    relative = str(candidate.relative_to(anchor)) if anchor else pattern
+    return [
+        path
+        for path in sorted(root.glob(relative))
+        if 'node_modules' not in path.relative_to(root).parts
+    ]
 
 
 def _load_modules(files: list[Path]):
@@ -126,9 +143,19 @@ def _run(args, files=()) -> int:
         if sys.stderr.isatty():
             sys.stderr.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
         return exit_codes.WAS_STOP
+    except BrokenPipeError:
+        _discard_stdout()
+        return exit_codes.FAIL
     except Exception:  # noqa: BLE001 - Report every error of the run.
         sys.stderr.write(traceback.format_exc())
         return exit_codes.UNHANDLED
+
+
+def _discard_stdout() -> None:
+    with suppress(OSError, ValueError):
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
 
 
 def _end() -> int:

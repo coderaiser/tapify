@@ -183,7 +183,7 @@ def _(t):
     with contextlib.redirect_stderr(io.StringIO()) as err:
         load = _spec("raise RuntimeError('load boom')")
         code = run_with_worker(load, format_name='tap', stream=io.StringIO())
-    expected = (exit_codes.FAIL, True)
+    expected = (exit_codes.UNHANDLED, True)
     t.deep_equal((code, 'load boom' in err.getvalue()), expected)
     t.end()
 
