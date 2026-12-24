@@ -1,3 +1,4 @@
+import inspect
 import math
 import pathlib
 import re
@@ -210,6 +211,46 @@ _OPERATORS: dict[str, Callable[..., OperatorResult | None]] = {
 }
 
 
+_NOTHING = '☝️ Looks like operator returns nothing, it will always fail'
+_FUNCTION = "☝️ Looks like operator returns function, it will always fail: '{}'"
+NOT_AWAITED = "☝️ Looks like 'async' operator called without 'await'"
+
+
+def report_failure(state: RunnerState, message: str, *, at: str, stack: str = '') -> None:
+    _run('fail', state, {'is': False, 'message': message, 'at': at, 'stack': stack or at})
+
+
+def _invalid(value) -> OperatorResult:
+    message = _FUNCTION.format(value.__name__) if inspect.isfunction(value) else _NOTHING
+    return fail(Exception(message))
+
+
+def _report(name: str, state: RunnerState, test_state) -> None:
+    if isinstance(test_state, dict) and 'is' in test_state:
+        _run(name, state, test_state)
+        return
+    _run('fail', state, _invalid(test_state))
+
+
+class _Awaited:
+    def __init__(self, name: str, result, state: RunnerState):
+        self._name = name
+        self._result = result
+        self._state = state
+        self.awaited = False
+
+    async def _resolve(self) -> None:
+        _report(self._name, self._state, await self._result)
+
+    def __await__(self):
+        self.awaited = True
+        return self._resolve().__await__()
+
+    def close(self) -> None:
+        if inspect.iscoroutine(self._result):
+            self._result.close()
+
+
 def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
     state.counts.inc_count()
     count = state.counts.count
@@ -217,22 +258,23 @@ def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
 
     if test_state.get('is'):
         state.counts.inc_passed()
-        fmt.emit('success', {'count': count, 'message': test_state['message']})
+        fmt.emit('success', {'count': count, 'message': test_state.get('message', '')})
         return
 
     state.counts.inc_failed()
-    error_stack = test_state.get('stack') or get_stack()
+    at = test_state.get('at') or get_at()
+    error_stack = test_state.get('stack') or get_stack() or at
     fmt.emit(
         'fail',
         {
             'count': count,
-            'message': str(test_state['message']),
+            'message': str(test_state.get('message', '')),
             'operator': name,
             'result': test_state.get('result'),
             'expected': test_state.get('expected'),
             'output': test_state.get('output', ''),
             'error_stack': format_output(error_stack),
-            'at': test_state.get('at') or get_at(),
+            'at': at,
         },
     )
 
@@ -268,7 +310,7 @@ class _Operators:
 def _make_operator(name, pure_fn, state: RunnerState, external=False):
     def wrapper(*args, **kwargs):
         if state.closed:
-            return
+            return None
 
         if name == 'end':
             if state.is_ended:
@@ -277,9 +319,9 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
                     state,
                     fail(Exception("Cannot use a couple 't.end()' operators in one test")),
                 )
-                return
+                return None
             state.is_ended = True
-            return
+            return None
 
         state.assertions_count += 1
 
@@ -289,21 +331,17 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
                 state,
                 fail(Exception("Cannot run assertions after 't.end()' called")),
             )
-            return
+            return None
 
-        if external:
-            test_state = pure_fn(*args, **kwargs)
-            if isinstance(test_state, dict) and 'is' in test_state:
-                _run(name, state, test_state)
-            return
+        result = pure_fn(*args, **kwargs)
 
-        test_state = pure_fn(*args, **kwargs)
+        if external and inspect.isawaitable(result):
+            pending = _Awaited(name, result, state)
+            state.pending.append(pending)
+            return pending
 
-        if test_state is None:
-            _run('fail', state, fail(Exception('☝️ Looks like operator returns nothing')))
-            return
-
-        _run(name, state, test_state)
+        _report(name, state, result)
+        return None
 
     return wrapper
 

@@ -183,7 +183,7 @@ def _(t):
     t.end()
 
 
-@test('extras: extension returning nothing is ignored')
+@test('extras: extension returning nothing fails')
 def _(t):
     buf = io.StringIO()
     t_fn, _, run = supertape.create_test(test_format='tap', stream=buf)
@@ -197,7 +197,7 @@ def _(t):
     run()
     out = buf.getvalue()
     expected = (True, True)
-    t.deep_equal(('1..0' in out, '# ok' in out), expected)
+    t.deep_equal(('1..1' in out, '# fail 1' in out), expected)
     t.end()
 
 

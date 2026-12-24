@@ -30,3 +30,4 @@ class RunnerState:
     assertions_count: int = 0
     is_ended: bool = False
     closed: bool = False
+    pending: list = field(default_factory=list)

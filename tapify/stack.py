@@ -31,12 +31,8 @@ def _is_user(filename: str) -> bool:
 
 
 def filter_frames(frames: list) -> list:
-    """Return the frames of the user code in stack order. Drop the Python internal frames.
-
-    Return all frames when no frame belongs to the user code.
-    """
-    kept = [frame for frame in frames if _is_user(frame.filename)]
-    return kept or list(frames)
+    """Return the frames of the user code in stack order. Drop the Python internal frames."""
+    return [frame for frame in frames if _is_user(frame.filename)]
 
 
 def get_stack() -> str:

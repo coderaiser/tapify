@@ -234,7 +234,8 @@ def _(t):
 `test.extend` returns a new `test` function with extra operators. Each
 operator is built from a factory that receives the built-in operators and
 returns the function to call. Return the result of a built-in operator to
-get its report for free.
+get its report for free. An operator can be `async`, then call it with `await`.
+An operator that returns no result fails.
 
 ```py
 from tapify import test

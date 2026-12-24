@@ -5,10 +5,12 @@ import threading
 
 from tapify import config
 from tapify.is_debug import is_debug
-from tapify.operators import init_operators
+from tapify.operators import NOT_AWAITED, fail, init_operators, report_failure
 from tapify.runner_state import Counts, RunnerState
 from tapify.validator import create_validator
 lazy from tapify.formatter.protocol import EventSink
+
+_REPORTED = (Exception, SystemExit)
 
 
 async def run_tests(tests: list, *, formatter: EventSink, is_stop=None) -> dict:
@@ -68,24 +70,28 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
 
     timed_out = False
     error = None
-
     try:
-        if inspect.iscoroutinefunction(fn):
-            await asyncio.wait_for(fn(t), timeout=timeout_s)
-        else:
-            await asyncio.wait_for(_start_sync(fn, t), timeout=timeout_s)
+        running = _guard(fn(t)) if inspect.iscoroutinefunction(fn) else _start_sync(fn, t)
+        error = await asyncio.wait_for(running, timeout=timeout_s)
     except TimeoutError:
         timed_out = True
-    except Exception as e:  # noqa: BLE001 - Report every error of a test case.
-        error = e
+
+    not_awaited = [pending for pending in state.pending if not pending.awaited]
+    for pending in not_awaited:
+        pending.close()
 
     if timed_out:
-        t.fail(Exception(f'Timed out after {timeout_ms}ms'), test_def.at)
-        t.end()
+        report_failure(state, f'Timed out after {timeout_ms}ms', at=test_def.at)
         state.closed = True
     elif error is not None:
-        t.fail(error)
-        t.end()
+        report_failure(
+            state,
+            f'{type(error).__name__}: {error}',
+            at=test_def.at,
+            stack=fail(error)['stack'],
+        )
+    elif not_awaited:
+        report_failure(state, NOT_AWAITED, at=test_def.at)
 
     state.is_ended = False
 
@@ -93,8 +99,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
         result = validate(message, assertions_count=state.assertions_count)
         if result:
             msg, at = result
-            t.fail(Exception(msg), at)
-            t.end()
+            report_failure(state, msg, at=at)
 
     formatter.emit(
         'test:end',
@@ -105,6 +110,14 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
             'failed': counts.failed,
         },
     )
+
+
+async def _guard(running) -> BaseException | None:
+    try:
+        await running
+    except _REPORTED as e:
+        return e
+    return None
 
 
 def _start_sync(fn, t) -> asyncio.Future:
@@ -127,6 +140,8 @@ def _start_sync(fn, t) -> asyncio.Future:
     def _target():
         try:
             fn(t)
+        except _REPORTED as e:
+            _notify(done.set_result, e)
         except BaseException as e:  # noqa: BLE001 - Pass every error of the thread to the loop.
             _notify(done.set_exception, e)
         else:
