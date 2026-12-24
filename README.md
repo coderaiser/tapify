@@ -61,7 +61,7 @@ prints the summary and exits with `2`. A second `Ctrl+C` changes nothing.
 ## Formatters
 
 `tap`, `fail`, `short`, `progress-bar` (default), `time`, `json-lines`,
-`json-lines-fail`. Select with `-f/--format`. On CI the default is `tap`.
+`json-lines-fail`. Select with `-f/--format`. On CI the default is `fail`.
 
 `time` is the progress bar with a clock `⏳ mm:ss`.
 
@@ -105,7 +105,7 @@ When the environment variable `CHECK_COVERAGE` is set, `tapify` calls `check_cov
 | `TAPIFY_TIME_STACK` | `1` | show the stack of a failure in the `time` output |
 | `TAPIFY_TIME_CLOCK` | `⏳` | clock sign of the `time` bar |
 | `TAPIFY_JSON_LINES_FAIL` | `0` | `json-lines` writes only failures and the summary |
-| `CI` | unset | truthy → tap format, bar disabled |
+| `CI` | unset | truthy → fail format, bar disabled |
 
 A sync test that runs past its timeout keeps its thread alive until the
 process exits. Python cannot stop a thread, so the timeout stops reporting

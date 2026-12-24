@@ -15,12 +15,12 @@ def _(t):
     t.end()
 
 
-@test('parse_args: default format is tap inside CI')
+@test('parse_args: default format is fail inside CI')
 def _(t):
     os.environ['CI'] = '1'
     result = parse_args([]).format
     os.environ.pop('CI')
-    expected = 'tap'
+    expected = 'fail'
     t.equal(result, expected)
     t.end()
 

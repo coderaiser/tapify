@@ -14,7 +14,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _default_format() -> str:
-    return 'tap' if config.is_ci() else 'progress-bar'
+    return 'fail' if config.is_ci() else 'progress-bar'
 
 
 def _add_check(parser: argparse.ArgumentParser, short: str, name: str, default: bool) -> None:

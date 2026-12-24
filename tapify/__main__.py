@@ -188,7 +188,7 @@ Options:
   -h, --help                       display help
   -v, --version                    output version
   -f, --format FORMAT              {formats}
-                                   default: progress-bar (tap on CI)
+                                   default: progress-bar (fail on CI)
   -r, --require MODULE             import module before test files (repeatable)
   -d, --check-duplicates           check duplicate test names (default: on)
   -s, --check-scopes               enforce 'scope: subject' format (default: on)
