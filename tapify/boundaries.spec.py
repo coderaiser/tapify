@@ -20,6 +20,7 @@ _ALLOWED: dict[str, set[str]] = {
     'formatter': {'errors'},
     'formatters': {'config', 'formatter'},
     'is_debug': set(),
+    'operator_strip': set(),
     'operator_stub': {'operators', 'stub'},
     'operators': {'diff', 'format', 'operator_stub', 'runner_state', 'stack'},
     'pretty': set(),

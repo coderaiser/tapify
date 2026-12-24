@@ -12,6 +12,7 @@ from tapify import __main__ as main_module
 from tapify import exit_codes, is_fail_tests, is_only_tests, is_skip_tests, supertape, test
 from tapify.cli.parse_args import parse_args
 from tapify.formatters.time import TimeFormatter
+from tapify.operator_strip import strip_end_equal, strip_equal
 
 _SPAWN_MS = 20_000
 _HEAD = 'import asyncio, sys\nfrom tapify import test\n'
@@ -340,6 +341,28 @@ def _(t):
     result = _flags()
     expected = (False, False, False)
     t.deep_equal(result, expected)
+    t.end()
+
+
+_STRIP = {'strip_equal': strip_equal, 'strip_end_equal': strip_end_equal}
+
+
+@test('parity: strip_equal: removes colors, indents and empty lines')
+def _(t):
+    out = _run_case(
+        lambda t2: (t2.strip_equal('  \x1b[31ma\x1b[39m\n\n b ', 'a\nb'), t2.end()),
+        extensions=_STRIP,
+    )
+    t.match(out, '# ok')
+    t.end()
+
+
+@test('parity: strip_end_equal: keeps indents')
+def _(t):
+    out = _run_case(
+        lambda t2: (t2.strip_end_equal('  a  \n\n', '  a'), t2.end()), extensions=_STRIP
+    )
+    t.match(out, '# ok')
     t.end()
 
 

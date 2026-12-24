@@ -242,6 +242,18 @@ def _(t):
 | `t.called_before(fn1, fn2)`, `t.called_after(fn1, fn2)` | the order is right |
 | `t.called_in_order([fn1, fn2])` | the order is right for the list |
 
+### `strip_equal` / `strip_end_equal`
+
+Compare text without colors and empty lines. `strip_equal` also removes the
+indents, `strip_end_equal` removes only the spaces at the end of each line.
+
+```py
+from tapify import test
+from tapify.operator_strip import strip_end_equal, strip_equal
+
+ext = test.extend({'strip_equal': strip_equal, 'strip_end_equal': strip_end_equal})
+```
+
 ### Custom operators
 
 `test.extend` returns a new `test` function with extra operators. Each
