@@ -1,4 +1,6 @@
+import io
 import os
+import sys
 
 from tapify import test
 from tapify.cli.parse_args import parse_args
@@ -143,4 +145,19 @@ def _(t):
 def _(t):
     args = parse_args(['--version'])
     t.ok(args.version)
+    t.end()
+
+
+@test('parse_args: unknown option exits INVALID_OPTION')
+def _(t):
+    code = None
+    stderr = sys.stderr
+    sys.stderr = io.StringIO()
+    try:
+        parse_args(['--nope'])
+    except SystemExit as e:
+        code = e.code
+    finally:
+        sys.stderr = stderr
+    t.equal(code, 4)
     t.end()

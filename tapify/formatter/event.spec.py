@@ -14,21 +14,21 @@ from tapify.formatter.event import (
 @test('event: from_data builds an event from a dict')
 def _(t):
     result = from_data(StartEvent, {'total': 3})
-    t.equal(result, StartEvent(total=3))
+    t.deep_equal(result, StartEvent(total=3))
     t.end()
 
 
 @test('event: from_data ignores keys that the event does not define')
 def _(t):
     result = from_data(TestEvent, {'test': 'a', 'extra': 1})
-    t.equal(result, TestEvent(test='a'))
+    t.deep_equal(result, TestEvent(test='a'))
     t.end()
 
 
 @test('event: from_data fills missing fields with defaults')
 def _(t):
     result = from_data(EndEvent, {})
-    t.equal(result, EndEvent(count=0, passed=0, failed=0, skipped=0))
+    t.deep_equal(result, EndEvent(count=0, passed=0, failed=0, skipped=0))
     t.end()
 
 

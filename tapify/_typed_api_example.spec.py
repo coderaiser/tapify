@@ -6,6 +6,8 @@ in the untyped internals. It also runs for real, so the stub can't drift from ru
 behavior unnoticed.
 """
 
+import re
+
 from tapify import create_test, stub, test
 
 
@@ -43,13 +45,13 @@ def _(t):
 
 @test('typed api: match checks against a pattern')
 def _(t):
-    t.match('hello world', r'^hello')
+    t.match('hello world', re.compile(r'^hello'))
     t.end()
 
 
 @test('typed api: not_match checks against a pattern')
 def _(t):
-    t.not_match('hello world', r'^bye')
+    t.not_match('hello world', re.compile(r'^bye'))
     t.end()
 
 

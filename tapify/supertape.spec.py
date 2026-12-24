@@ -330,7 +330,7 @@ def _(t):
     )
     expected = {'check_duplicates': False, 'check_scopes': False, 'check_assertions_count': False}
     result = state.tests[0].validations
-    t.equal(result, expected)
+    t.deep_equal(result, expected)
     t.end()
 
 

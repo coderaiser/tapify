@@ -55,7 +55,8 @@ Exit codes follow supertape exactly:
 | `4` | invalid CLI option |
 | `5` | skipped tests found (`TAPIFY_CHECK_SKIPPED=1`) |
 
-`Ctrl+C` stops the run after the current test, hides the progress bar and exits with `2`. A second `Ctrl+C` exits at once.
+As supertape, `Ctrl+C` lets the current test end, runs one more test with the number of the last test,
+prints the summary and exits with `2`. A second `Ctrl+C` changes nothing.
 
 ## Formatters
 
@@ -117,8 +118,10 @@ t.not_ok('', 'string is empty')
 
 ### `t.equal(result, expected, message)` / `t.not_equal(...)`
 
-Compare with `==` and require the same type, so `1` and `1.0` are not equal.
-Use it for scalars and for values that already compare well with `==`.
+Require the same type, so `1` and `1.0` are not equal. Numbers, strings and bytes
+compare by value. All other values must be the same object. Use `deep_equal`
+to compare lists, dicts, tuples, sets and objects.
+As `Object.is` of JavaScript, `nan` equals `nan` and `0.0` does not equal `-0.0`.
 
 ```py
 t.equal(1 + 1, 2)         # pass
@@ -137,13 +140,13 @@ t.deep_equal([1, 2], [1, 2.0])               # fail: 2 is not 2.0
 t.not_deep_equal([1, 2], [1, 2.0])           # pass
 ```
 
-`t.equal([1, 2], [1, 2.0])` passes because `==` ignores the types inside
-a list. Use `deep_equal` when they matter.
+`t.equal([1, 2], [1, 2])` fails: the two lists are different objects.
 
 ### `t.match(text, pattern, message)` / `t.not_match(...)`
 
 Search `text` with a regular expression. `pattern` is a `str` or a compiled
-`re.Pattern`. The pattern does not have to cover the whole text. An invalid
+`re.Pattern`. As in supertape, `^`, `(`, `)` and `[` in a `str` are literal characters.
+Use a compiled pattern for anchors, groups and classes. The pattern does not have to cover the whole text. An invalid
 pattern fails the assertion.
 
 ```py

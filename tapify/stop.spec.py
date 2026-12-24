@@ -39,13 +39,16 @@ def _(t):
     t.end()
 
 
-@test('stop: the second Ctrl+C interrupts')
+@test('stop: the second Ctrl+C changes nothing')
 def _(t):
     fake = _Signals()
-    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt():
+    with mock.patch.object(signal, 'signal', fake), stop_on_interrupt() as is_stop:
+        first = fake.handler
+        first(signal.SIGINT, None)
         fake.handler(signal.SIGINT, None)
-        result = fake.handler
-    t.equal(result, signal.default_int_handler)
+        result = (fake.handler is first, is_stop())
+    expected = (True, True)
+    t.deep_equal(result, expected)
     t.end()
 
 

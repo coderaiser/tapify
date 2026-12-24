@@ -6,6 +6,12 @@ from tapify import config, exit_codes
 VALID_FORMATS = ('tap', 'fail', 'short', 'progress-bar', 'json-lines', 'json-lines-fail')
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(exit_codes.INVALID_OPTION, f'{self.prog}: error: {message}\n')
+
+
 def _default_format() -> str:
     return 'tap' if config.is_ci() else 'progress-bar'
 
@@ -21,7 +27,7 @@ def _add_check(parser: argparse.ArgumentParser, short: str, name: str, default: 
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(prog='tapify', add_help=False)
+    p = _Parser(prog='tapify', add_help=False)
     p.add_argument('-h', '--help', action='store_true')
     p.add_argument('-v', '--version', action='store_true')
     p.add_argument('-f', '--format', default=_default_format())

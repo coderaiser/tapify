@@ -826,7 +826,7 @@ def _render_fail(event: FailEvent) -> str:
 def _(t):
     event = FailEvent(at='at a.py:1', count=1, message='Timed out after 3000ms', operator='fail')
     result = _render_fail(event)
-    t.match(result, r'(?s)\A(?!.*(expected|result):).*operator: fail')
+    t.match(result, re.compile(r'(?s)\A(?!.*(expected|result):).*operator: fail'))
     t.end()
 
 

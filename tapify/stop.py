@@ -6,12 +6,11 @@ lazy from collections.abc import Callable, Generator
 
 @contextmanager
 def stop_on_interrupt() -> Generator[Callable[[], bool]]:
-    """Stop the run after the current test case on Ctrl+C. The second Ctrl+C interrupts."""
+    """Stop the run on Ctrl+C. As supertape, a second Ctrl+C changes nothing."""
     stopped = threading.Event()
 
     def handler(_signum, _frame):
         stopped.set()
-        signal.signal(signal.SIGINT, signal.default_int_handler)
 
     try:
         previous = signal.signal(signal.SIGINT, handler)

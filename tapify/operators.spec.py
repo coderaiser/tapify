@@ -1,7 +1,16 @@
 import re
 
 from tapify import test
-from tapify.operators import deep_equal, equal, init_operators, match, not_match, not_ok, ok
+from tapify.operators import (
+    deep_equal,
+    equal,
+    init_operators,
+    match,
+    not_equal,
+    not_match,
+    not_ok,
+    ok,
+)
 from tapify.operators import fail as op_fail
 from tapify.runner_state import RunnerState
 
@@ -39,30 +48,6 @@ def _(t):
 @test('operators: equal: produces output on failure')
 def _(t):
     t.ok(bool(equal(1, 2)['output']))
-    t.end()
-
-
-@test('operators: equal: lists with same content but different identity pass')
-def _(t):
-    a = [1, 2, {'x': 3}]
-    b = [1, 2, {'x': 3}]
-    expected = (False, True)
-    t.deep_equal((a is b, equal(a, b)['is']), expected)
-    t.end()
-
-
-@test('operators: equal: dicts with same content but different identity pass')
-def _(t):
-    a = {'k': [1, 2]}
-    b = {'k': [1, 2]}
-    expected = (False, True)
-    t.deep_equal((a is b, equal(a, b)['is']), expected)
-    t.end()
-
-
-@test('operators: equal: nested type mismatch inside list is not caught (shallow)')
-def _(t):
-    t.ok(equal([1, True], [1, 1])['is'])
     t.end()
 
 
@@ -110,7 +95,7 @@ def _(t):
 
 @test('operators: match: bad regex fails')
 def _(t):
-    t.not_ok(match('hello', '(')['is'])
+    t.not_ok(match('hello', '*')['is'])
     t.end()
 
 
@@ -140,13 +125,13 @@ def _(t):
 
 @test('operators: not_match: bad regex fails')
 def _(t):
-    t.not_ok(not_match('hello', '(')['is'])
+    t.not_ok(not_match('hello', '*')['is'])
     t.end()
 
 
 @test('operators: not_match: bad regex reports the regex error')
 def _(t):
-    result = type(not_match('hello', '(')['message'])
+    result = type(not_match('hello', '*')['message'])
     t.equal(result, re.error)
     t.end()
 
@@ -160,7 +145,7 @@ def _(t):
 @test('operators: not_match: bad regex emits a fail event')
 def _(t):
     state, events = _state()
-    init_operators(state).not_match('hello', '(')
+    init_operators(state).not_match('hello', '*')
     expected = ['fail']
     t.deep_equal([event for event, _ in events], expected)
     t.end()
@@ -333,4 +318,66 @@ def _(t):
     from collections.abc import Callable
 
     t.not_ok(deep_equal({'fn': Callable[..., int]}, {'fn': Callable[..., str]})['is'])
+    t.end()
+
+
+@test('operators: equal: nan is nan')
+def _(t):
+    nan = float('nan')
+    t.ok(equal(nan, float('nan'))['is'])
+    t.end()
+
+
+@test('operators: equal: nan is not a number')
+def _(t):
+    t.not_ok(equal(float('nan'), 1.0)['is'])
+    t.end()
+
+
+@test('operators: equal: zero is not negative zero')
+def _(t):
+    t.not_ok(equal(0.0, -0.0)['is'])
+    t.end()
+
+
+@test('operators: not_equal: nan is nan')
+def _(t):
+    t.not_ok(not_equal(float('nan'), float('nan'))['is'])
+    t.end()
+
+
+@test('operators: match: parens in a string are literal')
+def _(t):
+    t.ok(match('a (b)', 'a (b)')['is'])
+    t.end()
+
+
+@test('operators: match: an escaped paren stays escaped')
+def _(t):
+    t.ok(match('a (b)', r'a \(b\)')['is'])
+    t.end()
+
+
+@test('operators: match: a compiled pattern keeps its groups')
+def _(t):
+    t.ok(match('ab', re.compile('a(b)'))['is'])
+    t.end()
+
+
+@test('operators: equal: two lists with the same items')
+def _(t):
+    t.not_ok(equal([1], [1])['is'])
+    t.end()
+
+
+@test('operators: equal: the same list')
+def _(t):
+    items = [1]
+    t.ok(equal(items, items)['is'])
+    t.end()
+
+
+@test('operators: not_equal: two lists with the same items')
+def _(t):
+    t.ok(not_equal([1], [1])['is'])
     t.end()

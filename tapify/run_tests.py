@@ -31,9 +31,9 @@ async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
     validate = create_validator(tests=tests)
 
     for test_def in tests:
-        if is_stop():
+        stopping = is_stop()
+        if stopping:
             counts.count = total - 1
-            break
         await _run_one(
             test_def,
             formatter=formatter,
@@ -41,6 +41,8 @@ async def _run_list(tests, *, skipped, formatter: EventSink, is_stop):
             total=total,
             validate=validate,
         )
+        if stopping:
+            break
 
     result = {
         'count': counts.count,

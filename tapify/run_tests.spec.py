@@ -1,4 +1,5 @@
 import asyncio
+import re
 import threading
 
 from tapify import test
@@ -174,11 +175,11 @@ def _(t):
 @test('run_tests: timeout of a test case without a location falls back to the stack')
 def _(t):
     data = _timeout_fail('')
-    t.match(data['at'], r'^at .+\.py:\d+$')
+    t.match(data['at'], re.compile(r'^at .+\.py:\d+$'))
     t.end()
 
 
-@test('run_tests: is_stop aborts remaining tests')
+@test('run_tests: is_stop runs one more test with the number of the last one')
 def _(t):
     ran = []
 
@@ -204,8 +205,8 @@ def _(t):
         return True
 
     result = asyncio.run(run_tests(tests, formatter=Fmt(), is_stop=is_stop))
-    expected = ([], 0)
-    t.deep_equal((ran, result['passed']), expected)
+    expected = ([1], 2)
+    t.deep_equal((ran, result['count']), expected)
     t.end()
 
 

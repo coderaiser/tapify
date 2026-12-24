@@ -491,6 +491,12 @@ def _(t):
 def _(t):
     t.ok(True)
     t.end()
+
+
+@test("scope: third")
+def _(t):
+    t.ok(True)
+    t.end()
 """
 
 
@@ -507,19 +513,19 @@ def _interrupt_run(*flags):
         _cleanup(name)
 
 
-@test('cli: Ctrl+C stops the run after the current test with a worker')
+@test('cli: Ctrl+C runs one more test and stops with a worker')
 def _(t):
     done = _interrupt_run()
-    result = (done.returncode, 'Traceback' in done.stderr, 'scope: second' in done.stdout)
+    result = (done.returncode, 'Traceback' in done.stderr, 'scope: third' in done.stdout)
     expected = (exit_codes.WAS_STOP, False, False)
     t.deep_equal(result, expected)
     t.end()
 
 
-@test('cli: Ctrl+C stops the run after the current test without a worker')
+@test('cli: Ctrl+C runs one more test and stops without a worker')
 def _(t):
     done = _interrupt_run('--no-worker')
-    result = (done.returncode, 'Traceback' in done.stderr, 'scope: second' in done.stdout)
+    result = (done.returncode, 'Traceback' in done.stderr, 'scope: third' in done.stdout)
     expected = (exit_codes.WAS_STOP, False, False)
     t.deep_equal(result, expected)
     t.end()

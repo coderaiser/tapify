@@ -1,3 +1,4 @@
+import math
 import pathlib
 import re
 import traceback
@@ -62,6 +63,22 @@ def _deep_is(result, expected) -> bool:
     )
 
 
+_UNESCAPED = re.compile(r'(?<!\\)([\^()\[])')
+
+
+_PRIMITIVES = (int, str, bytes, complex)
+
+
+def _is_same(result, expected) -> bool:
+    if type(result) is not type(expected):
+        return False
+    if not isinstance(result, float):
+        return result is expected or (isinstance(result, _PRIMITIVES) and result == expected)
+    if math.isnan(result) or math.isnan(expected):
+        return math.isnan(result) and math.isnan(expected)
+    return result == expected and math.copysign(1, result) == math.copysign(1, expected)
+
+
 def ok(result, message='should be truthy') -> OperatorResult:
     return {'is': bool(result), 'expected': True, 'result': result, 'message': message}
 
@@ -71,7 +88,7 @@ def not_ok(result, message='should be falsy') -> OperatorResult:
 
 
 def equal(result, expected, message='should equal') -> OperatorResult:
-    is_eq = result == expected and type(result) is type(expected)
+    is_eq = _is_same(result, expected)
     output = (
         '' if is_eq else (_diff(expected, result) or '    result: values not equal, but deepEqual')
     )
@@ -85,7 +102,7 @@ def equal(result, expected, message='should equal') -> OperatorResult:
 
 
 def not_equal(result, expected, message='should not equal') -> OperatorResult:
-    is_eq = result == expected and type(result) is type(expected)
+    is_eq = _is_same(result, expected)
     output = (
         ''
         if not is_eq
@@ -143,7 +160,7 @@ def _compile(pattern) -> re.Pattern | OperatorResult:
     if isinstance(pattern, re.Pattern):
         return pattern
     try:
-        return re.compile(pattern)
+        return re.compile(_UNESCAPED.sub(r'\\\1', pattern))
     except re.error as e:
         return fail(e)
 
