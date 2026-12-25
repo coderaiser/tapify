@@ -57,11 +57,11 @@ def _check_duplicates(msg, entries, _assertions_count, state) -> list:
         return []
     if not _is_enabled(entries, 'check_duplicates'):
         return []
-    at = entries[1].at
+    first, second = entries[0].at, entries[1].at
     if msg in state.processed:
         return []
     state.processed.add(msg)
-    return [f'Duplicate {at}', at]
+    return [f'Duplicate {first}', second]
 
 
 def _check_scopes(msg, entries, _assertions_count, _state) -> list:

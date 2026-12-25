@@ -169,3 +169,16 @@ def _(t):
     result = state.validations
     t.deep_equal(result, default_validations())
     t.end()
+
+
+@test('validator: duplicate: the message has the place of the first test')
+def _(t):
+    set_validations({'check_duplicates': True})
+    tests = _tests('scope: twice') + _tests('scope: twice')
+    tests[0].at, tests[1].at = 'at a:1', 'at a:2'
+    validate = create_validator(tests=tests, state=ValidatorState())
+    result = validate('scope: twice', assertions_count=1)
+    reset_validations()
+    expected = ['Duplicate at a:1', 'at a:2']
+    t.deep_equal(result, expected)
+    t.end()
