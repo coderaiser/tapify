@@ -7,6 +7,39 @@ from tapify.formatter import find_entry_points
 VALID_FORMATS = ('tap', 'fail', 'short', 'progress-bar', 'time', 'json-lines', 'json-lines-fail')
 
 
+_OPTIONS = (
+    'version',
+    'help',
+    'check-duplicates',
+    'check-scopes',
+    'check-assertions-count',
+    'worker',
+    'dry-run',
+    'format',
+    'require',
+)
+
+
+def _distance(a: str, b: str) -> int:
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        previous, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (x != y))
+    return row[-1]
+
+
+def _invalid_option(option: str) -> str:
+    name = option.partition('=')[0]
+    if not name.startswith('--'):
+        return f"Invalid option '{name[:2]}'"
+    name = name.removeprefix('--').removeprefix('no-')
+    if len(name) == 1:
+        return f"Invalid option '-{name}'"
+    closest = min(_OPTIONS, key=lambda known: _distance(name, known))
+    return f'Invalid option `--{name}`. Perhaps you meant `--{closest}`'
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.print_usage(sys.stderr)
@@ -28,7 +61,7 @@ def _add_check(parser: argparse.ArgumentParser, short: str, name: str, default: 
 
 
 def parse_args(argv=None):
-    p = _Parser(prog='tapify', add_help=False)
+    p = _Parser(prog='tapify', add_help=False, allow_abbrev=False)
     p.add_argument('-h', '--help', action='store_true')
     p.add_argument('-v', '--version', action='store_true')
     p.add_argument('-f', '--format', default=_default_format())
@@ -39,7 +72,11 @@ def parse_args(argv=None):
     p.add_argument('--worker', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('patterns', nargs='*')
-    args = p.parse_args(argv if argv is not None else sys.argv[1:])
+    args, unknown = p.parse_known_intermixed_args(argv if argv is not None else sys.argv[1:])
+
+    if unknown:
+        sys.stderr.write(f'{_invalid_option(unknown[0])}\n')
+        sys.exit(exit_codes.INVALID_OPTION)
 
     if args.format not in VALID_FORMATS and not find_entry_points(args.format):
         sys.stderr.write(f'tapify: unknown format {args.format!r}\n')

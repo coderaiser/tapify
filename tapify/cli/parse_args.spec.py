@@ -161,3 +161,53 @@ def _(t):
         sys.stderr = stderr
     t.equal(code, 4)
     t.end()
+
+
+def _stderr_of(argv):
+    stderr = sys.stderr
+    sys.stderr = io.StringIO()
+    try:
+        parse_args(argv)
+    except SystemExit:
+        return sys.stderr.getvalue()
+    finally:
+        sys.stderr = stderr
+
+
+@test('parse_args: unknown option: suggests the closest one')
+def _(t):
+    result = _stderr_of(['--formt'])
+    expected = 'Invalid option `--formt`. Perhaps you meant `--format`\n'
+    t.equal(result, expected)
+    t.end()
+
+
+@test('parse_args: unknown short option')
+def _(t):
+    result = _stderr_of(['-xz'])
+    expected = "Invalid option '-x'\n"
+    t.equal(result, expected)
+    t.end()
+
+
+@test('parse_args: unknown negated option of one letter')
+def _(t):
+    result = _stderr_of(['--no-x'])
+    expected = "Invalid option '-x'\n"
+    t.equal(result, expected)
+    t.end()
+
+
+@test('parse_args: files around options')
+def _(t):
+    result = parse_args(['a', '--dry-run', 'b']).patterns
+    expected = ['a', 'b']
+    t.deep_equal(result, expected)
+    t.end()
+
+
+@test('parse_args: an option without a value')
+def _(t):
+    result = _stderr_of(['-f'])
+    t.match(result, 'expected one argument')
+    t.end()
