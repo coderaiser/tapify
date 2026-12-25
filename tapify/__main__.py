@@ -153,7 +153,6 @@ def _run(args, files=()) -> int:
 
 
 def _is_closed_pipe(error: Exception) -> bool:
-    """On Windows a write to a closed pipe raises OSError with EINVAL."""
     if isinstance(error, BrokenPipeError):
         return True
     return os.name == 'nt' and isinstance(error, OSError) and error.errno == errno.EINVAL
