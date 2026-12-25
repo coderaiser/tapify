@@ -267,6 +267,11 @@ def _stringify(value) -> str:
     return json.dumps(plain, separators=(',', ':'), ensure_ascii=False)
 
 
+def _camel(name: str) -> str:
+    head, *tail = name.rstrip('_').split('_')
+    return head + ''.join(map(str.capitalize, tail))
+
+
 def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
     state.counts.inc_count()
     count = state.counts.count
@@ -285,7 +290,7 @@ def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
         {
             'count': count,
             'message': str(test_state.get('message', '')),
-            'operator': name,
+            'operator': _camel(name),
             **{
                 key: _stringify(test_state[key])
                 for key in ('result', 'expected')

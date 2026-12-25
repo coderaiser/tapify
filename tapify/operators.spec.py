@@ -432,3 +432,11 @@ def _(t):
     expected = '      Error: x'
     t.equal(result, expected)
     t.end()
+
+
+@test('operators: the name of an operator is in camel case')
+def _(t):
+    result = _failure_of('not_deep_equal', 1, 1)['operator']
+    expected = 'notDeepEqual'
+    t.equal(result, expected)
+    t.end()
