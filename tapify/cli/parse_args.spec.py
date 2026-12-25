@@ -176,8 +176,8 @@ def _stderr_of(argv):
 
 @test('parse_args: unknown option: suggests the closest one')
 def _(t):
-    result = _stderr_of(['--format'])
-    expected = 'Invalid option `--format`. Perhaps you meant `--format`\n'
+    result = _stderr_of(['--formt'])
+    expected = 'Invalid option `--formt`. Perhaps you meant `--format`\n'
     t.equal(result, expected)
     t.end()
 

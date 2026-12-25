@@ -1,0 +1,3 @@
+# `--formt` is a deliberate typo: parse_args.spec.py tests the suggestion
+[default.extend-words]
+formt = "formt"
