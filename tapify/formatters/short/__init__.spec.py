@@ -65,5 +65,5 @@ def _(t):
             '',
         ]
     )
-    t.equal(result, expected + '\n')
+    t.equal(result, expected)
     t.end()

@@ -35,7 +35,7 @@ def format_fail(event: FailEvent, *, with_stack: bool = True) -> str:
     if with_stack:
         out += ['    stack: |-', event.error_stack]
     out += ['  ...', '']
-    return '\n'.join(out) + '\n'
+    return '\n'.join(out)
 
 
 class TapFormatter:

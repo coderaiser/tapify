@@ -4,6 +4,7 @@ import re
 from tapify import test
 from tapify.formatter.event import CommentEvent, FailEvent, TestEndEvent
 from tapify.formatters import tap as formatter_tap
+from tapify.formatters.tap import format_fail
 from tapify.supertape import create_test
 
 SKIP_PATTERN = re.compile(r'# skip 1')
@@ -117,4 +118,12 @@ def _(t):
     event = FailEvent(count=1, message='m', operator='equal', result='null', expected='null')
     result = formatter_tap.format_fail(event)
     t.match(result, r'expected: \|-\n      null\n    result: \|-\n      null')
+    t.end()
+
+
+@test('formatter_tap: a failure ends with one empty line')
+def _(t):
+    result = format_fail(FailEvent(count=1, message='x', operator='fail', output=''))
+    expected = '  ...\n'
+    t.equal(result[-len(expected) - 1 :], f'\n{expected}')
     t.end()
