@@ -143,7 +143,7 @@ def _(t):
     code = run_with_worker(load, format_name='json-lines', stream=buf)
     value = buf.getvalue()
     expected = (1, True, True)
-    t.deep_equal((code, 'hello-from-test' in value, '"result": "{1}"' in value), expected)
+    t.deep_equal((code, 'hello-from-test' in value, '"result": "\\"{1}\\""' in value), expected)
     t.end()
 
 

@@ -22,6 +22,10 @@ def _j(obj) -> str:
     return json.dumps(obj, default=str) + '\n'
 
 
+def _present(values: dict) -> dict:
+    return {key: value for key, value in values.items() if value is not None}
+
+
 class JsonLinesFormatter:
     """Keep the lines and the current test case in this instance only."""
 
@@ -54,6 +58,8 @@ class JsonLinesFormatter:
         )
 
     def fail(self, event: FailEvent, /) -> None:
+        values = {'result': event.result, 'expected': event.expected}
+        output = {'output': event.output}
         self._lines.append(
             _j(
                 {
@@ -62,10 +68,9 @@ class JsonLinesFormatter:
                     'count': event.count,
                     'message': event.message,
                     'operator': event.operator,
-                    'result': event.result,
-                    'expected': event.expected,
+                    **_present(values),
                     'errorStack': event.error_stack,
-                    'output': event.output,
+                    **_present(output),
                 }
             )
         )

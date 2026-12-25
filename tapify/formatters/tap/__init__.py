@@ -11,28 +11,26 @@ lazy from tapify.formatter.event import (
 )
 
 
-def fail_details(event: FailEvent) -> list[str]:
-    """Return the lines of the compared values. Return no lines for the fail operator.
+def _value(value: str | None) -> str:
+    return 'undefined' if value is None else value
 
-    The fail operator compares nothing. It has no expected value and no result.
-    """
-    if event.operator == 'fail':
-        return []
+
+def fail_details(event: FailEvent) -> list[str]:
+    """Return the output, or the compared values when the operator gives no output."""
+    if event.output is not None:
+        return [event.output] if event.output else []
     return [
         '    expected: |-',
-        f'      {event.expected}',
+        f'      {_value(event.expected)}',
         '    result: |-',
-        f'      {event.result}',
+        f'      {_value(event.result)}',
     ]
 
 
 def format_fail(event: FailEvent, *, with_stack: bool = True) -> str:
     """Return the text of a failed assertion. Omit the stack when with_stack is false."""
     out = [f'not ok {event.count} {event.message}', '  ---', f'    operator: {event.operator}']
-    if event.output:
-        out.append(event.output)
-    else:
-        out += fail_details(event)
+    out += fail_details(event)
     out.append(f'    {event.at}')
     if with_stack:
         out += ['    stack: |-', event.error_stack]

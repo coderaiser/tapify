@@ -1,4 +1,5 @@
 import inspect
+import json
 import math
 import pathlib
 import re
@@ -217,7 +218,14 @@ NOT_AWAITED = "☝️ Looks like 'async' operator called without 'await'"
 
 
 def report_failure(state: RunnerState, message: str, *, at: str, stack: str = '') -> None:
-    _run('fail', state, {'is': False, 'message': message, 'at': at, 'stack': stack or at})
+    failure: OperatorResult = {
+        'is': False,
+        'message': message,
+        'at': at,
+        'stack': stack or at,
+        'output': '',
+    }
+    _run('fail', state, failure)
 
 
 def _invalid(value) -> OperatorResult:
@@ -251,6 +259,14 @@ class _Awaited:
             self._result.close()
 
 
+def _stringify(value) -> str:
+    try:
+        plain = json.loads(json.dumps(value, default=str), parse_constant=lambda _: None)
+    except TypeError, ValueError, RecursionError:
+        plain = str(value)
+    return json.dumps(plain, separators=(',', ':'), ensure_ascii=False)
+
+
 def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
     state.counts.inc_count()
     count = state.counts.count
@@ -270,9 +286,12 @@ def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
             'count': count,
             'message': str(test_state.get('message', '')),
             'operator': name,
-            'result': test_state.get('result'),
-            'expected': test_state.get('expected'),
-            'output': test_state.get('output', ''),
+            **{
+                key: _stringify(test_state[key])
+                for key in ('result', 'expected')
+                if key in test_state
+            },
+            'output': test_state.get('output'),
             'error_stack': format_output(error_stack),
             'at': at,
         },

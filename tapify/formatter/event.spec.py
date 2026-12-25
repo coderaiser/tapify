@@ -59,7 +59,7 @@ def _(t):
 @test('event: fail event has defaults for every field')
 def _(t):
     event = FailEvent()
-    expected = ('', 0, '', '', '', '')
+    expected = ('', 0, '', '', None, '')
     t.deep_equal(
         (event.at, event.count, event.message, event.operator, event.output, event.error_stack),
         expected,

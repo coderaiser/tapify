@@ -96,7 +96,9 @@ def _(t):
 
 @test('formatter_tap: fail operator has no expected and no result lines')
 def _(t):
-    event = FailEvent(at='at a.py:1', count=1, message='Timed out after 3000ms', operator='fail')
+    event = FailEvent(
+        at='at a.py:1', count=1, message='Timed out after 3000ms', operator='fail', output=''
+    )
     result = formatter_tap.format_fail(event)
     t.match(result, re.compile(r'(?s)\A(?!.*(expected|result):).*operator: fail'))
     t.end()
@@ -110,9 +112,9 @@ def _(t):
     t.end()
 
 
-@test('formatter_tap: equal operator prints None as expected and result')
+@test('formatter_tap: equal operator prints null as expected and result')
 def _(t):
-    event = FailEvent(count=1, message='m', operator='equal', result=None, expected=None)
+    event = FailEvent(count=1, message='m', operator='equal', result='null', expected='null')
     result = formatter_tap.format_fail(event)
-    t.match(result, r'expected: \|-\n      None\n    result: \|-\n      None')
+    t.match(result, r'expected: \|-\n      null\n    result: \|-\n      null')
     t.end()

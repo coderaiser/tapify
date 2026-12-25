@@ -324,7 +324,7 @@ def _(t):
     from tapify.formatters import tap as formatter_tap
 
     out = formatter_tap.create_formatter().fail(
-        FailEvent(count=3, message='m', operator='equal', expected=1, result=2, output='')
+        FailEvent(count=3, message='m', operator='equal', expected='1', result='2')
     )
     t.ok(bool(EXPECTED_PATTERN.search(out)) and '      1' in out)
     t.end()

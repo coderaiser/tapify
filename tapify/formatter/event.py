@@ -36,7 +36,7 @@ class FailEvent:
     operator: str = ''
     result: Any = None
     expected: Any = None
-    output: str = ''
+    output: str | None = None
     error_stack: str = ''
 
 

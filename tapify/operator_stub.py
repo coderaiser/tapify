@@ -10,14 +10,8 @@ def _failed(message):
     return {'is': False, 'output': '', 'message': message}
 
 
-def _result(is_passed, message, result=None, expected=None, output=''):
-    return {
-        'is': is_passed,
-        'result': result,
-        'expected': expected,
-        'message': message,
-        'output': output,
-    }
+def _result(is_passed, message, **values):
+    return {'is': is_passed, **values, 'message': message, 'output': ''}
 
 
 def _not_a_stub(*fns):
@@ -43,7 +37,7 @@ def not_called(fn, message='should not be called'):
     return (
         _not_a_stub(fn)
         or _not_a_message('not_called', message)
-        or _result(not fn.called, message, fn.call_count, 0)
+        or _result(not fn.called, message, result=fn.call_count, expected=0)
     )
 
 
@@ -63,7 +57,9 @@ def called_with_no_args(fn, message='should be called with no arguments'):
 
 
 def called_count(fn, count, message='should be called'):
-    return _not_a_stub(fn) or _result(fn.call_count == count, message, fn.call_count, count)
+    return _not_a_stub(fn) or _result(
+        fn.call_count == count, message, result=fn.call_count, expected=count
+    )
 
 
 def called_once(fn, message='should be called once'):

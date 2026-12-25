@@ -381,3 +381,38 @@ def _(t):
 def _(t):
     t.ok(not_equal([1], [1])['is'])
     t.end()
+
+
+def _failure_of(name, *args):
+    events = []
+
+    class _Sink:
+        def emit(self, event, data=None, **kwargs):
+            events.append(data)
+
+    getattr(init_operators(RunnerState(formatter=_Sink())), name)(*args)
+    return events[0]
+
+
+@test('operators: a failure has the values as JSON text')
+def _(t):
+    failure = _failure_of('equal', 'a', None)
+    result = (failure['result'], failure['expected'])
+    expected = ('"a"', 'null')
+    t.deep_equal(result, expected)
+    t.end()
+
+
+@test('operators: a failure without values has no values')
+def _(t):
+    result = 'result' in _failure_of('fail', 'x')
+    t.not_ok(result)
+    t.end()
+
+
+@test('operators: a value without JSON form becomes its text')
+def _(t):
+    result = _failure_of('not_ok', {(1, 2): 3})
+    expected = '"{(1, 2): 3}"'
+    t.equal(result['result'], expected)
+    t.end()

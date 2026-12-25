@@ -251,10 +251,7 @@ class ProgressBarFormatter:
             '  ---',
             f'    operator: {event.operator}',
         ]
-        if event.output:
-            out.append(event.output)
-        else:
-            out += fail_details(event)
+        out += fail_details(event)
         out.append(f'    {event.at}')
         if self._with_stack():
             out += ['    stack: |-', event.error_stack]
