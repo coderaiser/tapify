@@ -4,6 +4,7 @@ from tapify import test
 from tapify.operators import (
     deep_equal,
     equal,
+    error_message,
     init_operators,
     match,
     not_equal,
@@ -439,4 +440,12 @@ def _(t):
     result = _failure_of('not_deep_equal', 1, 1)['operator']
     expected = 'notDeepEqual'
     t.equal(result, expected)
+    t.end()
+
+
+@test('operators: error_message: an exception is an Error')
+def _(t):
+    result = [error_message(value) for value in (Exception('a'), TypeError(), 'b')]
+    expected = ['Error: a', 'TypeError', 'b']
+    t.deep_equal(result, expected)
     t.end()

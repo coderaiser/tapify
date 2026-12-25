@@ -5,7 +5,13 @@ import threading
 
 from tapify import config
 from tapify.is_debug import is_debug
-from tapify.operators import NOT_AWAITED, fail, init_operators, report_failure
+from tapify.operators import (
+    NOT_AWAITED,
+    error_message,
+    fail,
+    init_operators,
+    report_failure,
+)
 from tapify.runner_state import Counts, RunnerState, run_state
 from tapify.validator import create_validator
 lazy from tapify.formatter.protocol import EventSink
@@ -91,7 +97,7 @@ async def _run_one(test_def, *, formatter: EventSink, counts, total, validate):
     elif error is not None:
         report_failure(
             state,
-            f'{type(error).__name__}: {error}',
+            error_message(error),
             at=test_def.at,
             stack=fail(error)['stack'],
         )

@@ -158,7 +158,7 @@ def fail(error, at='') -> OperatorResult:
 def _compile(pattern) -> re.Pattern | OperatorResult:
     """Return the compiled pattern, or the failed result when the pattern is not valid."""
     if not pattern or not isinstance(pattern, (str, re.Pattern)):
-        return fail(TypeError('pattern should be a str or re.Pattern'))
+        return fail(Exception('pattern should be a str or re.Pattern'))
     if isinstance(pattern, re.Pattern):
         return pattern
     try:
@@ -230,7 +230,7 @@ def report_failure(state: RunnerState, message: str, *, at: str, stack: str = ''
 
 def _invalid(value) -> OperatorResult:
     message = _FUNCTION.format(value.__name__) if inspect.isfunction(value) else _NOTHING
-    return fail(Exception(message))
+    return fail(message)
 
 
 def _report(name: str, state: RunnerState, test_state) -> None:
@@ -272,6 +272,14 @@ def _camel(name: str) -> str:
     return head + ''.join(map(str.capitalize, tail))
 
 
+def error_message(message) -> str:
+    if not isinstance(message, BaseException):
+        return str(message)
+    kind = type(message)
+    name = 'Error' if kind is Exception else kind.__name__
+    return f'{name}: {message}' if str(message) else name
+
+
 def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
     state.counts.inc_count()
     count = state.counts.count
@@ -289,7 +297,7 @@ def _run(name: str, state: RunnerState, test_state: OperatorResult) -> None:
         'fail',
         {
             'count': count,
-            'message': str(test_state.get('message', '')),
+            'message': error_message(test_state.get('message', '')),
             'operator': _camel(name),
             **{
                 key: _stringify(test_state[key])
@@ -341,7 +349,7 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
                 _run(
                     'fail',
                     state,
-                    fail(Exception("Cannot use a couple 't.end()' operators in one test")),
+                    fail("Cannot use a couple 't.end()' operators in one test"),
                 )
                 return None
             state.is_ended = True
@@ -353,7 +361,7 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
             _run(
                 'fail',
                 state,
-                fail(Exception("Cannot run assertions after 't.end()' called")),
+                fail("Cannot run assertions after 't.end()' called"),
             )
             return None
 
