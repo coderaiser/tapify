@@ -98,10 +98,10 @@ def _(t):
     t.end()
 
 
-@test('extras: main exits INVALID_OPTION for unknown format')
+@test('extras: main exits FAIL for unknown format')
 def _(t):
     result = _main_run(['-f', '__nope__'])
-    t.equal(result, 4)
+    t.equal(result, 1)
     t.end()
 
 

@@ -116,7 +116,7 @@ def _(t):
     t.end()
 
 
-@test('parse_args: unknown format exits INVALID_OPTION')
+@test('parse_args: unknown format exits FAIL')
 def _(t):
     import io
     import sys
@@ -127,7 +127,7 @@ def _(t):
     try:
         parse_args(['-f', '__nope__'])
     except SystemExit as e:
-        raised = e.code == 4
+        raised = e.code == 1
     finally:
         sys.stderr = orig_stderr
     t.ok(raised)

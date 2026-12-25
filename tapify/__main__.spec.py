@@ -87,10 +87,10 @@ def _(t):
     t.end()
 
 
-@test('cli: unknown --format exits INVALID_OPTION (4)')
+@test('cli: unknown --format exits FAIL (1)')
 def _(t):
     code = _run(['-f', 'nonexistent'])
-    t.equal(code, 4)
+    t.equal(code, 1)
     t.end()
 
 

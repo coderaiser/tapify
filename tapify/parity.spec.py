@@ -241,12 +241,12 @@ def _(t):
     t.end()
 
 
-@test('parity: cli: an unknown format exits INVALID_OPTION')
+@test('parity: cli: an unknown format exits FAIL')
 def _(t):
     with contextlib.redirect_stderr(io.StringIO()), mock.patch('sys.exit') as leave:
         parse_args(['-f', 'nope'])
     result = leave.call_args.args[0]
-    t.equal(result, exit_codes.INVALID_OPTION)
+    t.equal(result, exit_codes.FAIL)
     t.end()
 
 

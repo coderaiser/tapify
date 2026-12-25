@@ -43,6 +43,6 @@ def parse_args(argv=None):
 
     if args.format not in VALID_FORMATS and not find_entry_points(args.format):
         sys.stderr.write(f'tapify: unknown format {args.format!r}\n')
-        sys.exit(exit_codes.INVALID_OPTION)
+        sys.exit(exit_codes.FAIL)
 
     return args
