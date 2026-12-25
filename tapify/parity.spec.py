@@ -10,7 +10,7 @@ import tempfile
 from unittest import mock
 
 from tapify import __main__ as main_module
-from tapify import exit_codes, is_fail_tests, is_only_tests, is_skip_tests, supertape, test
+from tapify import exit_codes, is_fail_tests, is_only_tests, is_skip_tests, stub, supertape, test
 from tapify.cli.parse_args import parse_args
 from tapify.formatters.time import TimeFormatter
 from tapify.operator_strip import strip_end_equal, strip_equal
@@ -109,8 +109,7 @@ def _(t):
         await t2.custom()
         t2.end()
 
-    async def nothing():
-        return None
+    nothing = stub().resolves(None)
 
     out = _run_case(case, extensions={'custom': lambda _operators: nothing})
     t.match(out, 'returns nothing')
