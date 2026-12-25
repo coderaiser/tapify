@@ -449,3 +449,18 @@ def _(t):
     expected = ['Error: a', 'TypeError', 'b']
     t.deep_equal(result, expected)
     t.end()
+
+
+@test('operators: an assertion after end is at the operator')
+def _(t):
+    events = []
+
+    class _Sink:
+        def emit(self, event, data=None, **kwargs):
+            events.append(data)
+
+    operators = init_operators(RunnerState(formatter=_Sink()))
+    operators.end()
+    operators.ok(True)
+    t.match(events[0]['at'], re.compile(r'^at Object.ok \(.*operators\.py:\d+\)$'))
+    t.end()

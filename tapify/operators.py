@@ -339,6 +339,11 @@ class _Operators:
         return comment
 
 
+def _at_operator(name: str) -> str:
+    line = traceback.extract_stack(limit=2)[0].lineno
+    return f'at Object.{_camel(name)} ({__file__}:{line})'
+
+
 def _make_operator(name, pure_fn, state: RunnerState, external=False):
     def wrapper(*args, **kwargs):
         if state.closed:
@@ -349,7 +354,10 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
                 _run(
                     'fail',
                     state,
-                    fail("Cannot use a couple 't.end()' operators in one test"),
+                    fail(
+                        "Cannot use a couple 't.end()' operators in one test",
+                        at=_at_operator(name),
+                    ),
                 )
                 return None
             state.is_ended = True
@@ -361,7 +369,7 @@ def _make_operator(name, pure_fn, state: RunnerState, external=False):
             _run(
                 'fail',
                 state,
-                fail("Cannot run assertions after 't.end()' called"),
+                fail("Cannot run assertions after 't.end()' called", at=_at_operator(name)),
             )
             return None
 
