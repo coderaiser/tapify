@@ -10,6 +10,7 @@ from tapify.operators import (
     not_match,
     not_ok,
     ok,
+    report_failure,
 )
 from tapify.operators import fail as op_fail
 from tapify.runner_state import RunnerState
@@ -415,4 +416,19 @@ def _(t):
     result = _failure_of('not_ok', {(1, 2): 3})
     expected = '"{(1, 2): 3}"'
     t.equal(result['result'], expected)
+    t.end()
+
+
+@test('operators: report_failure: the stack without frames is the error line')
+def _(t):
+    events = []
+
+    class _Sink:
+        def emit(self, event, data=None, **kwargs):
+            events.append(data)
+
+    report_failure(RunnerState(formatter=_Sink()), 'x', at='at a:1')
+    result = events[0]['error_stack']
+    expected = '      Error: x'
+    t.equal(result, expected)
     t.end()

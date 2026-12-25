@@ -222,7 +222,7 @@ def report_failure(state: RunnerState, message: str, *, at: str, stack: str = ''
         'is': False,
         'message': message,
         'at': at,
-        'stack': stack or at,
+        'stack': stack or f'Error: {message}',
         'output': '',
     }
     _run('fail', state, failure)
