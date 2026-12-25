@@ -1,3 +1,4 @@
+import errno
 import importlib
 import importlib.util
 import os
@@ -143,12 +144,19 @@ def _run(args, files=()) -> int:
         if sys.stderr.isatty():
             sys.stderr.write('\r\x1b[2K\x1b[?7h\x1b[?25h')
         return exit_codes.WAS_STOP
-    except BrokenPipeError:
-        _discard_stdout()
-        return exit_codes.FAIL
-    except Exception:  # noqa: BLE001 - Report every error of the run.
+    except Exception as error:  # noqa: BLE001 - Report every error of the run.
+        if _is_closed_pipe(error):
+            _discard_stdout()
+            return exit_codes.FAIL
         sys.stderr.write(traceback.format_exc())
         return exit_codes.UNHANDLED
+
+
+def _is_closed_pipe(error: Exception) -> bool:
+    """On Windows a write to a closed pipe raises OSError with EINVAL."""
+    if isinstance(error, BrokenPipeError):
+        return True
+    return os.name == 'nt' and isinstance(error, OSError) and error.errno == errno.EINVAL
 
 
 def _discard_stdout() -> None:

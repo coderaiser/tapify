@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import errno
 import io
 import os
 import pathlib
@@ -433,5 +434,35 @@ def _(t):
         code = main_module._run(args)
     result = (code, dup2.call_count)
     expected = (exit_codes.FAIL, 1)
+    t.deep_equal(result, expected)
+    t.end()
+
+
+def _run_with_error(error, os_name) -> tuple[int, int]:
+    args = parse_args(['--no-worker'])
+    with (
+        mock.patch('tapify.worker.run_without_worker', side_effect=error),
+        mock.patch('os.dup2') as dup2,
+        mock.patch('sys.stdout') as stdout,
+        mock.patch('sys.stderr'),
+        mock.patch('os.name', os_name),
+    ):
+        stdout.fileno.return_value = 1
+        code = main_module._run(args)
+    return code, dup2.call_count
+
+
+@test('parity: main: a closed pipe of Windows exits FAIL and discards stdout')
+def _(t):
+    result = _run_with_error(OSError(errno.EINVAL, 'Invalid argument'), 'nt')
+    expected = (exit_codes.FAIL, 1)
+    t.deep_equal(result, expected)
+    t.end()
+
+
+@test('parity: main: EINVAL is not a closed pipe outside of Windows')
+def _(t):
+    result = _run_with_error(OSError(errno.EINVAL, 'Invalid argument'), 'posix')
+    expected = (exit_codes.UNHANDLED, 0)
     t.deep_equal(result, expected)
     t.end()
