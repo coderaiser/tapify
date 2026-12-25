@@ -69,11 +69,11 @@ def _(t):
     t.end()
 
 
-@test('diff: pad_marker adds space after -/+ but not context')
+@test('diff: pad_marker adds space after -/+ and to context')
 def _(t):
     from tapify.diff import _pad_marker
 
-    expected = ('- 1', '+ 2', ' 3', '--- x')
+    expected = ('- 1', '+ 2', '  3', '--- x')
 
     t.deep_equal(
         (_pad_marker('-1'), _pad_marker('+2'), _pad_marker(' 3'), _pad_marker('--- x')), expected
@@ -91,4 +91,11 @@ def _(t):
         t.not_ok(d.diff(1, 2))
     finally:
         setattr(d.difflib, 'unified_diff', orig)  # noqa: B010
+    t.end()
+
+
+@test('diff: an equal line has the indent of a marked line')
+def _(t):
+    result = diff([1, 2], [1, 3])
+    t.match(result, r'\n {8}\[\n')
     t.end()

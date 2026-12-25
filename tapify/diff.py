@@ -43,6 +43,9 @@ def _pad_marker(line: str) -> str:
     if is_marked and not is_file_header:
         return f'{line[0]} {line[1:]}'
 
+    if line.startswith(' '):
+        return f' {line}'
+
     return line
 
 
