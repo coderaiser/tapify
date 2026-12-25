@@ -9,7 +9,7 @@ from functools import partial
 from pathlib import Path
 
 from tapify import __version__, errors, exit_codes, supertape, worker
-from tapify.cli.parse_args import VALID_FORMATS, parse_args
+from tapify.cli.parse_args import parse_args
 from tapify.stop import stop_on_interrupt
 from tapify.supertape import init
 from tapify.validator import set_validations
@@ -190,23 +190,17 @@ def _import_file(path: Path):
 def _print_help():
     sys.stdout.write(
         """\
-Usage: python -m tapify [options] [glob ...]
-
-Options:
-  -h, --help                       display help
-  -v, --version                    output version
-  -f, --format FORMAT              {formats}
-                                   default: progress-bar (fail on CI)
-  -r, --require MODULE             import module before test files (repeatable)
-  -d, --check-duplicates           check duplicate test names (default: on)
-  -s, --check-scopes               enforce 'scope: subject' format (default: on)
-  -a, --check-assertions-count     enforce one assertion per test (default: on)
-      --no-check-duplicates        turn the duplicate names check off
-      --no-check-scopes            turn the scope format check off
-      --no-check-assertions-count  turn the assertions count check off
-      --no-worker                  disable worker process
-      --dry-run                    import files, do not run
-""".replace('{formats}', ' | '.join(VALID_FORMATS))
+Usage: tapify [options] [path]
+Options
+   -h, --help                  display this help and exit
+   -v, --version               output version information and exit
+   -f, --format                use a specific output format - default: progress-bar/tap on CI
+   -r, --require               require module
+   --no-check-scopes           do not check that messages contains scope: 'scope: message'
+   --no-check-assertions-count do not check that assertion count is no more then 1
+   --no-check-duplicates       do not check messages for duplicates
+   --no-worker                 disable worker thread
+"""
     )
 
 
